@@ -1,0 +1,83 @@
+﻿export type CategoryKey =
+  | "finance"
+  | "sports"
+  | "breaking"
+  | "esports"
+  | "culture"
+  | "technology"
+  | "weather";
+
+export type PredictionChoice = "yes" | "no";
+
+export type EventStatus = "draft" | "active" | "closed" | "resolved" | "invalid";
+
+export type VerifiedOutcome = "yes" | "no";
+
+export type PredictionSnapshot = {
+  choice: PredictionChoice;
+  confidence: number;
+  communityProbabilityAtSubmission: number;
+  submittedAt: string;
+};
+
+export type MockPrediction = PredictionSnapshot & {
+  id: string;
+  userId: string;
+  eventId: string;
+  reason: string;
+};
+
+export type FutureEvent = {
+  id: string;
+  title: string;
+  category: CategoryKey;
+  categoryLabel: string;
+  description: string;
+  startTime: string;
+  closeTime: string;
+  resolutionTime: string;
+  resolutionRule: string;
+  resolutionSource: string;
+  yesConfidencePoints: number;
+  noConfidencePoints: number;
+  closeSortOrder: number;
+  participantCount: number;
+  trend: number[];
+  imageUrl: string;
+  imageAlt: string;
+  status: EventStatus;
+  verifiedOutcome?: VerifiedOutcome;
+  outcomeSummary?: string;
+  invalidReason?: string;
+  samplePrediction?: PredictionSnapshot;
+  reasonsYes: string[];
+  reasonsNo: string[];
+};
+
+export type LeaderboardUser = {
+  rank: number;
+  name: string;
+  handle: string;
+  avatar: string;
+  abilityRating: number;
+  accuracy: number;
+  predictionCount: number;
+  streak: number;
+  specialty: string;
+  badge: string;
+};
+
+export type ProfileUser = {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  abilityRating: number;
+  rank: number;
+  accuracy: number;
+  predictionCount: number;
+  reputation: string;
+  specialties: string[];
+  badges: string[];
+};
+
