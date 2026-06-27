@@ -6,11 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:generate": "prisma generate",
+    "db:init": "node prisma/init.mjs",
+    "db:seed": "node prisma/seed.mjs",
+    "db:reset": "npm run db:init && npm run db:seed",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.8.0",
+    "@prisma/client": "^7.8.0",
+    "better-sqlite3": "^12.11.1",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
+    "prisma": "^7.8.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -24,5 +34,8 @@
     "eslint-config-next": "^16.0.0",
     "typescript": "^5.7.2",
     "zod": "4.0.15"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.mjs"
   }
 }

@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { calculateCommunityProbability } from "@/lib/community-probability";
-import { currentMockUserId, currentUserPredictions, futureEvents } from "@/lib/mock-data";
+import { submitPredictionAction } from "@/lib/prediction-actions";
 import type { FutureEvent, MockPrediction, PredictionChoice } from "@/lib/types";
 
 type SubmissionInput = {
@@ -14,12 +14,15 @@ type SubmissionInput = {
 
 type SubmissionSummary = ReturnType<typeof calculateCommunityProbability>;
 
-type MockProblyContextValue = {
+type InitialProblyState = {
   currentUserId: string;
   events: FutureEvent[];
   predictions: MockPrediction[];
+};
+
+type MockProblyContextValue = InitialProblyState & {
   sessionPredictionCount: number;
-  submitPrediction: (input: SubmissionInput) => SubmissionSummary | null;
+  submitPrediction: (input: SubmissionInput) => Promise<SubmissionSummary | null>;
 };
 
 const MockProblyContext = createContext<MockProblyContextValue | null>(null);
@@ -28,16 +31,22 @@ function getPredictionKey(userId: string, eventId: string) {
   return `${userId}:${eventId}`;
 }
 
-export function MockProblyProvider({ children }: { children: React.ReactNode }) {
-  const [events, setEvents] = useState<FutureEvent[]>(futureEvents);
-  const [predictions, setPredictions] = useState<MockPrediction[]>(currentUserPredictions);
+export function MockProblyProvider({
+  children,
+  initialState
+}: {
+  children: React.ReactNode;
+  initialState: InitialProblyState;
+}) {
+  const [events, setEvents] = useState<FutureEvent[]>(initialState.events);
+  const [predictions, setPredictions] = useState<MockPrediction[]>(initialState.predictions);
   const [sessionPredictionCount, setSessionPredictionCount] = useState(0);
   const submittedPredictionKeys = useRef(
-    new Set(currentUserPredictions.map((prediction) => getPredictionKey(prediction.userId, prediction.eventId)))
+    new Set(initialState.predictions.map((prediction) => getPredictionKey(prediction.userId, prediction.eventId)))
   );
 
-  const submitPrediction = useCallback((input: SubmissionInput) => {
-    const predictionKey = getPredictionKey(currentMockUserId, input.eventId);
+  const submitPrediction = useCallback(async (input: SubmissionInput) => {
+    const predictionKey = getPredictionKey(initialState.currentUserId, input.eventId);
     if (submittedPredictionKeys.current.has(predictionKey)) {
       return null;
     }
@@ -48,22 +57,16 @@ export function MockProblyProvider({ children }: { children: React.ReactNode }) 
     }
 
     submittedPredictionKeys.current.add(predictionKey);
+    const result = await submitPredictionAction(input);
 
-    const summary = calculateCommunityProbability({
-      yesConfidencePoints: targetEvent.yesConfidencePoints,
-      noConfidencePoints: targetEvent.noConfidencePoints,
-      choice: input.choice,
-      confidence: input.confidence
-    });
+    if (!result.ok) {
+      return null;
+    }
+
+    const { summary, prediction, participantCount } = result;
     const nextPrediction: MockPrediction = {
-      id: `session-${input.eventId}`,
-      userId: currentMockUserId,
-      eventId: input.eventId,
-      choice: input.choice,
-      confidence: input.confidence,
-      communityProbabilityAtSubmission: summary.before,
-      submittedAt: "2026 年 6 月 27 日",
-      reason: input.reason
+      ...prediction,
+      choice: prediction.choice === "no" ? "no" : "yes"
     };
 
     setEvents((currentEvents) =>
@@ -73,7 +76,7 @@ export function MockProblyProvider({ children }: { children: React.ReactNode }) 
               ...event,
               yesConfidencePoints: summary.yesConfidencePoints,
               noConfidencePoints: summary.noConfidencePoints,
-              participantCount: event.participantCount + 1,
+              participantCount,
               trend: [...event.trend.slice(-7), summary.after]
             }
           : event
@@ -83,17 +86,17 @@ export function MockProblyProvider({ children }: { children: React.ReactNode }) 
     setSessionPredictionCount((count) => count + 1);
 
     return summary;
-  }, [events]);
+  }, [events, initialState.currentUserId]);
 
   const value = useMemo(
     () => ({
-      currentUserId: currentMockUserId,
+      currentUserId: initialState.currentUserId,
       events,
       predictions,
       sessionPredictionCount,
       submitPrediction
     }),
-    [events, predictions, sessionPredictionCount, submitPrediction]
+    [events, initialState.currentUserId, predictions, sessionPredictionCount, submitPrediction]
   );
 
   return <MockProblyContext.Provider value={value}>{children}</MockProblyContext.Provider>;

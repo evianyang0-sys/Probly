@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Check, CircleHelp, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -21,7 +21,9 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
   const [confidence, setConfidence] = useState(existingPrediction?.confidence ?? 76);
   const [reason, setReason] = useState(existingPrediction?.reason ?? "");
   const [submittedSummary, setSubmittedSummary] = useState<ReturnType<typeof calculateCommunityProbability> | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmitted = Boolean(existingPrediction) || Boolean(submittedSummary);
+  const isLocked = isSubmitted || isSubmitting;
   const preview = calculateCommunityProbability({
     yesConfidencePoints: event.yesConfidencePoints,
     noConfidencePoints: event.noConfidencePoints,
@@ -36,12 +38,13 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
   const recordedConfidence = existingPrediction?.confidence ?? confidence;
   const recordedSnapshot = existingPrediction?.communityProbabilityAtSubmission ?? submittedSummary?.before;
 
-  function handleSubmit() {
-    if (isSubmitted) {
+  async function handleSubmit() {
+    if (isLocked) {
       return;
     }
 
-    const nextSummary = submitPrediction({
+    setIsSubmitting(true);
+    const nextSummary = await submitPrediction({
       eventId: event.id,
       choice,
       confidence,
@@ -49,6 +52,8 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
     });
     if (nextSummary) {
       setSubmittedSummary(nextSummary);
+    } else {
+      setIsSubmitting(false);
     }
   }
 
@@ -80,7 +85,7 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
         {choices.map((item) => (
           <button
             className={choice === item.value ? "choice-button choice-selected" : "choice-button"}
-            disabled={isSubmitted}
+            disabled={isLocked}
             key={item.value}
             onClick={() => {
               setChoice(item.value);
@@ -103,7 +108,7 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
       </label>
       <input
         className="confidence-slider"
-        disabled={isSubmitted}
+        disabled={isLocked}
         id="confidence-points"
         max="100"
         min="1"
@@ -123,7 +128,7 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
         你的理由是什么？<span>可选</span>
       </label>
       <textarea
-        disabled={isSubmitted}
+        disabled={isLocked}
         id="prediction-reason"
         onChange={(event) => {
           setReason(event.target.value);
@@ -134,11 +139,11 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
       />
       <button
         className="primary-action prediction-submit"
-        disabled={isSubmitted}
+        disabled={isLocked}
         onClick={handleSubmit}
         type="button"
       >
-        {isSubmitted ? "已提交预测" : "提交预测"}
+        {isSubmitted ? "已提交预测" : isSubmitting ? "提交中" : "提交预测"}
       </button>
 
       <div className="prediction-preview">
@@ -152,4 +157,3 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
     </aside>
   );
 }
-

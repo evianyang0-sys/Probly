@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id                   String                  @id
+  name                 String
+  handle               String                  @unique
+  avatarUrl            String
+  dailyConfidencePoints Int                    @default(100)
+  abilityRating        Float                   @default(0)
+  forecastQualityScore Float                   @default(0)
+  reputationScore      Float                   @default(0)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  createdEvents        FutureEvent[]           @relation("EventCreator")
+  predictions          Prediction[]
+  confidenceRecords    ConfidencePointRecord[]
+}
+
+model Category {
+  key         String        @id
+  label       String
+  detail      String
+  description String?
+  events      FutureEvent[]
+}
+
+model FutureEvent {
+  id                   String                     @id
+  title                String
+  description          String
+  categoryKey          String
+  categoryLabel        String
+  status               String
+  startsAt             DateTime
+  closesAt             DateTime
+  expectedResolutionAt DateTime
+  resolutionRule       String
+  resolutionSource     String
+  verifiedOutcome      String?
+  outcomeSummary       String?
+  invalidReason        String?
+  resolvedAt           DateTime?
+  yesConfidencePoints  Int                        @default(0)
+  noConfidencePoints   Int                        @default(0)
+  participantCount     Int                        @default(0)
+  trendJson            String
+  imageUrl             String
+  imageAlt             String
+  reasonsYesJson       String
+  reasonsNoJson        String
+  createdByUserId      String?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+
+  category             Category                   @relation(fields: [categoryKey], references: [key])
+  createdBy            User?                      @relation("EventCreator", fields: [createdByUserId], references: [id])
+  predictions          Prediction[]
+  probabilitySnapshots EventProbabilitySnapshot[]
+  confidenceRecords    ConfidencePointRecord[]
+
+  @@index([categoryKey])
+  @@index([status])
+  @@index([closesAt])
+}
+
+model Prediction {
+  id                               String                  @id
+  userId                           String
+  eventId                          String
+  choice                           String
+  confidencePoints                 Int
+  reason                           String
+  communityProbabilityAtSubmission Float
+  submittedAt                      DateTime                @default(now())
+  isCorrect                        Boolean?
+  createdAt                        DateTime                @default(now())
+  updatedAt                        DateTime                @updatedAt
+
+  user                             User                    @relation(fields: [userId], references: [id])
+  event                            FutureEvent             @relation(fields: [eventId], references: [id])
+  confidenceRecords                ConfidencePointRecord[]
+
+  @@unique([userId, eventId])
+  @@index([eventId])
+  @@index([userId])
+}
+
+model EventProbabilitySnapshot {
+  id                  String      @id @default(cuid())
+  eventId             String
+  yesProbability      Float
+  noProbability       Float
+  yesConfidencePoints Int
+  noConfidencePoints  Int
+  participantCount    Int
+  createdAt           DateTime    @default(now())
+
+  event               FutureEvent @relation(fields: [eventId], references: [id])
+
+  @@index([eventId, createdAt])
+}
+
+model ConfidencePointRecord {
+  id           String       @id @default(cuid())
+  userId       String
+  eventId      String?
+  predictionId String?
+  amount       Int
+  reason       String
+  createdAt    DateTime     @default(now())
+
+  user         User         @relation(fields: [userId], references: [id])
+  event        FutureEvent? @relation(fields: [eventId], references: [id])
+  prediction   Prediction?  @relation(fields: [predictionId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([eventId])
+}
