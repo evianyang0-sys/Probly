@@ -117,6 +117,27 @@ function toProfilePrediction(prediction: UserWithPredictions["predictions"][numb
   };
 }
 
+function getLatestPredictionUpdate(user: UserWithPredictions) {
+  return Math.max(0, ...user.predictions.map((prediction) => prediction.updatedAt.getTime()));
+}
+
+function getDisplayScore(user: UserWithPredictions) {
+  const calculatedScore = calculateForecastScore(user.predictions.map(toScoringPrediction));
+  const latestPredictionUpdate = getLatestPredictionUpdate(user);
+  const hasFreshPersistedScore = latestPredictionUpdate > 0 && user.updatedAt.getTime() >= latestPredictionUpdate;
+
+  if (!hasFreshPersistedScore) {
+    return calculatedScore;
+  }
+
+  return {
+    ...calculatedScore,
+    abilityRating: user.abilityRating,
+    forecastQualityScore: user.forecastQualityScore,
+    reputationScore: user.reputationScore
+  };
+}
+
 async function getScoredUsers() {
   const users = await prisma.user.findMany({
     include: {
@@ -132,7 +153,7 @@ async function getScoredUsers() {
   return users
     .map((user) => ({
       user,
-      score: calculateForecastScore(user.predictions.map(toScoringPrediction))
+      score: getDisplayScore(user)
     }))
     .sort((a, b) => b.score.abilityRating - a.score.abilityRating || b.score.forecastQualityScore - a.score.forecastQualityScore)
     .map((scoredUser, index) => ({ ...scoredUser, rank: index + 1 }));

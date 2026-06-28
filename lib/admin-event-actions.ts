@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { CURRENT_USER_ID } from "@/lib/current-user";
+import { recalculateUserScoresForEvent } from "@/lib/forecast-score-persistence";
 import type { CategoryKey, EventStatus, VerifiedOutcome } from "@/lib/types";
 
 const defaultImages: Record<CategoryKey, { imageUrl: string; imageAlt: string }> = {
@@ -238,6 +239,11 @@ export async function saveAdminEventAction(formData: FormData) {
     }
   });
 
+  const updatedUsers = await recalculateUserScoresForEvent(nextEventId);
+
   revalidateEventPaths(nextEventId);
+  for (const user of updatedUsers) {
+    revalidatePath(`/users/${user.handle}`);
+  }
   redirectToAdmin({ eventId: nextEventId, saved: existingEvent ? "updated" : "created" });
 }
