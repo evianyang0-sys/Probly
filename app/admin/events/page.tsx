@@ -1,9 +1,38 @@
+import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import { AdminEventForm } from "@/components/admin/admin-event-form";
 import { getEventStatusLabel } from "@/lib/event-status";
-import { futureEvents } from "@/lib/mock-data";
+import { getAdminEventPageData } from "@/lib/admin-events";
 
-export default function AdminEventsPage() {
+type AdminEventsPageProps = {
+  searchParams: Promise<{
+    event?: string;
+    saved?: string;
+    error?: string;
+  }>;
+};
+
+function getNotice(saved?: string, error?: string) {
+  if (error) {
+    return { tone: "error" as const, text: error };
+  }
+  if (saved === "created") {
+    return { tone: "success" as const, text: "事件已创建并写入本地数据库。" };
+  }
+  if (saved === "updated") {
+    return { tone: "success" as const, text: "事件已更新，相关页面数据会重新读取。" };
+  }
+  return undefined;
+}
+
+export default async function AdminEventsPage({ searchParams }: AdminEventsPageProps) {
+  const [{ event: selectedEventId, saved, error }, { events, categories }] = await Promise.all([
+    searchParams,
+    getAdminEventPageData()
+  ]);
+  const selectedEvent = events.find((event) => event.id === selectedEventId);
+  const notice = getNotice(saved, error);
+
   return (
     <AppShell>
       <section className="page-heading admin-heading">
@@ -20,7 +49,7 @@ export default function AdminEventsPage() {
               <p className="section-kicker">事件列表</p>
               <h2>当前收录事件</h2>
             </div>
-            <span className="count-badge">{futureEvents.length} 条</span>
+            <span className="count-badge">{events.length} 条</span>
           </div>
           <div className="admin-table-wrap">
             <table className="admin-table">
@@ -30,10 +59,11 @@ export default function AdminEventsPage() {
                   <th>分类</th>
                   <th>截止时间</th>
                   <th>状态</th>
+                  <th>操作</th>
                 </tr>
               </thead>
               <tbody>
-                {futureEvents.map((event) => (
+                {events.map((event) => (
                   <tr key={event.id}>
                     <td>
                       <strong>{event.title}</strong>
@@ -44,13 +74,23 @@ export default function AdminEventsPage() {
                     <td>
                       <span className={`status-chip status-${event.status}`}>{getEventStatusLabel(event.status)}</span>
                     </td>
+                    <td>
+                      <Link className="admin-inline-link" href={`/admin/events?event=${event.id}`}>
+                        编辑
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
-        <AdminEventForm />
+        <AdminEventForm
+          categories={categories}
+          key={selectedEvent?.id ?? "new-event"}
+          notice={notice}
+          selectedEvent={selectedEvent}
+        />
       </section>
     </AppShell>
   );

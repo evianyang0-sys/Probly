@@ -19,6 +19,10 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   day: "numeric"
 });
 
+const publicEventWhere = {
+  status: { not: "draft" }
+};
+
 function formatDateTime(value: Date) {
   return dateTimeFormatter.format(value).replace(" ", " ");
 }
@@ -59,6 +63,7 @@ export function toFutureEvent(event: Awaited<ReturnType<typeof prisma.futureEven
   }>;
 }): FutureEvent {
   const samplePrediction = event.predictions?.[0] ? toSnapshot(event.predictions[0]) : undefined;
+  const trend = parseJsonArray(event.trendJson).map(Number).filter(Number.isFinite);
 
   return {
     id: event.id,
@@ -75,7 +80,7 @@ export function toFutureEvent(event: Awaited<ReturnType<typeof prisma.futureEven
     noConfidencePoints: event.noConfidencePoints,
     closeSortOrder: Number(event.closesAt.toISOString().slice(0, 10).replaceAll("-", "")),
     participantCount: event.participantCount,
-    trend: parseJsonArray(event.trendJson).map(Number).filter(Number.isFinite),
+    trend: trend.length > 0 ? trend : [0],
     imageUrl: event.imageUrl,
     imageAlt: event.imageAlt,
     status: event.status as FutureEvent["status"],
@@ -104,6 +109,7 @@ function toMockPrediction(prediction: Awaited<ReturnType<typeof prisma.predictio
 export async function getInitialProblyState() {
   const [events, predictions] = await Promise.all([
     prisma.futureEvent.findMany({
+      where: publicEventWhere,
       orderBy: [{ status: "asc" }, { participantCount: "desc" }],
       include: {
         predictions: {
@@ -128,6 +134,7 @@ export async function getInitialProblyState() {
 
 export async function getAllEvents() {
   const events = await prisma.futureEvent.findMany({
+    where: publicEventWhere,
     orderBy: [{ participantCount: "desc" }],
     include: {
       predictions: {
@@ -142,8 +149,11 @@ export async function getAllEvents() {
 }
 
 export async function getEventById(eventId: string) {
-  const event = await prisma.futureEvent.findUnique({
-    where: { id: eventId },
+  const event = await prisma.futureEvent.findFirst({
+    where: {
+      id: eventId,
+      ...publicEventWhere
+    },
     include: {
       predictions: {
         where: { userId: CURRENT_USER_ID },
