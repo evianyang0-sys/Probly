@@ -1,81 +1,89 @@
 # Probly
 
-Probly is a non-monetized crowd expectation information platform.
+Probly 是一个非金钱化的群体预期信息平台。
 
-Users make Yes / No judgments on future verifiable events, then use daily free confidence points to express how strongly they hold that judgment. Probly focuses on what people expect before facts are verified, and how those expectations are later confirmed or contradicted.
+说人话就是：很多事情还没发生时，大家心里其实已经有了判断。Probly 想把这些“我觉得会这样”认真地收集起来，变成可以观察、可以比较、可以回头验证的群体预期。
 
-## Product Positioning
+它不是水晶球，也不是许愿池。它更像一块未来事件观察板：事实出现之前，看人们怎么想；事实出现之后，看这些判断有没有被验证。
 
-Probly is designed as an information platform, not a financial or prize-driven product. Confidence points are only an expression tool:
+## Probly 在做什么
 
-- They are free.
-- They express judgment strength.
-- They do not represent assets, cash value, rights, or user-to-user value transfer.
-- They are used to calculate community probability and support lightweight forecast quality signals.
+Probly 关注的是未来可验证事件。
 
-The core product loop is:
+用户用 Yes / No 表达判断，用每天免费的信心点数表达判断强度。这里的 Yes / No 不是简单的“支持”或“反对”，它可能代表预测、理解、期待、风险感知，或者一句很诚实的“我觉得大概会这样”。
+
+信心点数只是一种表达工具：
+
+- 免费获得。
+- 用来表达判断强度。
+- 不具备财产属性。
+- 不代表任何现实价值。
+- 用于计算社区概率和辅助预测能力评价。
+
+Probly 的核心闭环：
 
 ```text
-Future event -> user judgment -> community probability -> verification -> result reflection
+未来事件 -> 用户判断 -> 社区概率 -> 事实验证 -> 回看预期
 ```
 
-## Current MVP Scope
+如果说事实信息回答的是“发生了什么”，Probly 更关心的是：在事情发生前，人们是怎么判断它的。
 
-The current Web MVP includes:
+## 当前 MVP 已包含
 
-- Home page with active future events and community expectation signals.
-- Event list with category, status, and sorting controls.
-- Event detail page with background, deadline, resolution rule, resolution source, community probability, reason summaries, and prediction submission.
-- My Predictions page grouped by active, waiting verification, resolved, and invalid events.
-- Leaderboard and user profile pages backed by forecast quality data.
-- About page explaining the product boundary.
-- Admin event management for creating, editing, closing, verifying, and invalidating events.
-- Prisma + SQLite local data persistence.
-- Server Actions for predictions and admin event lifecycle changes.
-- Internal forecast scoring that updates after event verification.
-- App Router error and not-found states for key routes.
+- 首页：展示正在形成群体预期的未来事件。
+- 事件列表：支持分类、状态筛选和排序。
+- 事件详情：展示背景、截止时间、结算规则、结算来源、社区概率、代表性理由和预测入口。
+- 我的预测：按进行中、等待验证、已验证、无效事件分组。
+- 排行榜：展示预测能力、命中率和代表性用户。
+- 用户主页：展示用户画像、擅长领域和代表性预测。
+- 关于页：说明 Probly 的定位和边界。
+- 管理后台：创建、编辑、截止、验证和标记无效事件。
+- Prisma + SQLite 本地数据持久化。
+- Server Actions：处理预测提交和管理员事件生命周期操作。
+- 内部预测能力评分：事件验证后更新用户表现。
+- App Router 的 error / not-found 状态页。
 
-## Tech Stack
+## 技术栈
 
 - Next.js App Router
 - TypeScript
 - Tailwind CSS
 - Prisma
-- SQLite for local development
+- SQLite 本地开发
 
-## Local Development
+## 本地运行
 
-Install dependencies:
+安装依赖：
 
 ```powershell
 npm.cmd install
 ```
 
-Create the local environment file:
+创建本地环境文件：
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Initialize and seed the local SQLite database:
+初始化并写入示例数据：
 
 ```powershell
 npm.cmd run db:reset
 ```
 
-Start the development server:
+启动开发服务：
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open:
+打开：
 
 ```text
 http://localhost:3000
 ```
 
-## Useful Scripts
+## 常用命令
 
 ```powershell
 npm.cmd run lint
@@ -84,9 +92,9 @@ npm.cmd run db:reset
 npm.cmd run db:studio
 ```
 
-`db:reset` recreates the local SQLite database and seeds the MVP sample data.
+`db:reset` 会重建本地 SQLite 数据库，并写入 MVP 示例数据。它很适合在本地玩坏之后一键回到出厂状态。
 
-## Core Routes
+## 核心路由
 
 - `/`
 - `/events`
@@ -97,19 +105,19 @@ npm.cmd run db:studio
 - `/about`
 - `/admin/events`
 
-## Data Notes
+## 数据里记录什么
 
-The local database stores:
+本地数据库主要记录：
 
-- Users and profile scoring fields.
-- Future events, categories, deadlines, resolution rules, and verified outcomes.
-- Predictions with choice, confidence points, reason, and community probability at submission.
-- Community probability snapshots.
-- Confidence point records for local auditability.
+- 用户资料和预测能力相关字段。
+- 未来事件、分类、截止时间、结算规则和可验证结果。
+- 用户预测：Yes / No、信心点数、预测理由、提交时社区概率。
+- 社区概率快照。
+- 信心点数使用记录，方便本地审计和后续扩展。
 
-## V1 Readiness Checklist
+## V1 检查清单
 
-Before tagging or pushing a v1 checkpoint, run:
+准备作为 v1 checkpoint 前，先跑：
 
 ```powershell
 npm.cmd run db:reset
@@ -117,20 +125,23 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-Then manually verify:
+然后手动确认：
 
-- Home page and event list show active future events.
-- Event detail allows one Yes / No prediction for the current local user.
-- The submitted prediction appears on My Predictions.
-- Admin can create, edit, close, verify, and invalidate an event.
-- Resolved events update result cards and forecast quality displays.
-- Product copy stays within the non-monetized crowd expectation positioning.
+- 首页和事件列表能看到进行中的未来事件。
+- 事件详情能提交一次 Yes / No 预测。
+- 提交后，我的预测页能看到这条记录。
+- 管理后台能创建、编辑、截止、验证和标记无效事件。
+- 已验证事件能展示结果卡片，并更新预测能力展示。
+- 页面文案保持“群体预期信息平台”的定位，不让人误解成别的东西。
 
-## Current Limitations
+## 当前限制
 
-- Authentication is not implemented; the MVP uses a fixed local user.
-- Admin access is not protected by a full permission system.
-- SQLite is intended for local development and can later be replaced with PostgreSQL.
-- Event verification is entered manually by an admin.
-- Forecast scoring is intentionally summarized in the UI; the full formula is not exposed.
+- 还没有真实登录系统，目前使用固定本地用户。
+- 管理后台还没有完整权限系统。
+- SQLite 只用于本地开发，后续可以切到 PostgreSQL。
+- 事件验证由管理员手动录入。
+- 预测能力评分只展示结果层信息，不公开完整公式。保持一点神秘感，但不是玄学。
 
+## 一句话
+
+Probly 想做的不是替你判断未来，而是让你看见：在未来变成事实之前，大家到底是怎么想的。
