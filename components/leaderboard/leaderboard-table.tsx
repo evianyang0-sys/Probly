@@ -65,11 +65,18 @@ export function LeaderboardTable({
                     </span>
                   </Link>
                 </td>
-                <td>
+                <td className="leader-metric-cell">
                   <strong className="rating-value">{user.abilityRating}</strong>
+                  <small>{user.representativeCount} 个代表性判断</small>
                 </td>
-                <td>{user.accuracy}%</td>
-                <td>{user.predictionCount}</td>
+                <td className="leader-metric-cell">
+                  <strong>{user.accuracy}%</strong>
+                  <small>已验证 {user.resolvedPredictionCount}</small>
+                </td>
+                <td className="leader-metric-cell">
+                  <strong>{user.predictionCount}</strong>
+                  <small>{user.badge}</small>
+                </td>
                 <td>
                   <span className="streak-value">
                     <Flame size={15} /> {user.streak}
@@ -81,7 +88,7 @@ export function LeaderboardTable({
           </tbody>
         </table>
       </div>
-      <p className="table-note">能力评分基于长期预测表现、领域稳定度与代表性判断综合计算。</p>
+      <p className="table-note">能力评分综合预测结果、提前量、事件难度、信心强度、领域覆盖和长期稳定性；页面不展示单次评分细节。</p>
     </section>
   );
 }

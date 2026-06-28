@@ -65,6 +65,8 @@ function toLeaderboardUser(scoredUser: ScoredUser): LeaderboardUser {
     abilityRating: score.abilityRating,
     accuracy: score.accuracy,
     predictionCount: score.predictionCount,
+    resolvedPredictionCount: score.resolvedPredictionCount,
+    representativeCount: score.representativeCount,
     streak: score.streak,
     specialty: score.specialty,
     badge: score.badges[0] ?? "持续观察"
@@ -89,6 +91,7 @@ function toProfileUser(scoredUser: ScoredUser): ProfileUser {
     reputation: getReputationLabel(score),
     specialties: score.categoryScores.slice(0, 3).map((category) => category.label),
     badges: score.badges,
+    abilitySignals: score.scoreSignals,
     topCategoryLabel: score.topCategoryLabel,
     topCategoryAccuracy: score.topCategoryAccuracy,
     insight: score.insight

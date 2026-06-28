@@ -1,20 +1,14 @@
 import Link from "next/link";
 import { Compass, SearchX } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { StateBoundary } from "@/components/layout/state-boundary";
 
 export default function NotFound() {
   return (
     <AppShell>
-      <section className="state-boundary surface-card">
-        <span className="state-boundary-icon">
-          <SearchX size={24} />
-        </span>
-        <p className="section-kicker">没有找到这个页面</p>
-        <h1>这条未来事件可能还没有公开。</h1>
-        <p>
-          草稿事件不会出现在前台；已删除或不存在的页面也会在这里停下。
-        </p>
-        <div className="state-boundary-actions">
+      <StateBoundary
+        actions={
+          <>
           <Link className="primary-action" href="/events">
             <Compass size={16} />
             浏览事件
@@ -22,8 +16,14 @@ export default function NotFound() {
           <Link className="text-link" href="/">
             回到首页
           </Link>
-        </div>
-      </section>
+          </>
+        }
+        icon={<SearchX size={24} />}
+        kicker="没有找到这个页面"
+        title="这个入口暂时无法访问。"
+      >
+        页面可能尚未公开、已经移动，或链接地址不正确。你可以回到事件列表继续查看正在形成的群体预期。
+      </StateBoundary>
     </AppShell>
   );
 }

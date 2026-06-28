@@ -37,12 +37,24 @@ export type ForecastScoreSummary = {
   resolvedPredictionCount: number;
   streak: number;
   representativeCount: number;
+  minorityCorrectCount: number;
+  difficultCorrectCount: number;
+  categoryCount: number;
+  averageLeadTimeDays: number;
   specialty: string;
   badges: string[];
   categoryScores: CategoryScoreSummary[];
   topCategoryLabel: string;
   topCategoryAccuracy: number;
+  scoreSignals: ScoreSignalSummary[];
   insight: string;
+};
+
+export type ScoreSignalSummary = {
+  label: string;
+  value: string;
+  detail: string;
+  tone: "mint" | "violet" | "blue" | "slate";
 };
 
 const categoryKeys = new Set<CategoryKey>([
@@ -100,6 +112,11 @@ function getLeadRatio(prediction: ForecastScoringPrediction) {
   }
 
   return clamp(leadMs / eventDurationMs);
+}
+
+function getLeadDays(prediction: ForecastScoringPrediction) {
+  const dayMs = 24 * 60 * 60 * 1000;
+  return Math.max(0, (prediction.event.closesAt.getTime() - prediction.submittedAt.getTime()) / dayMs);
 }
 
 function getEventVolatility(prediction: ForecastScoringPrediction) {
@@ -207,6 +224,69 @@ function getBadges({
   return badges.length > 0 ? badges.slice(0, 3) : ["持续观察"];
 }
 
+function getLeadSignal(averageLeadTimeDays: number, leadTimeScore: number): ScoreSignalSummary {
+  if (averageLeadTimeDays <= 0) {
+    return {
+      label: "提前量",
+      value: "等待样本",
+      detail: "有更多已验证记录后，会显示判断距离截止时间的整体特征。",
+      tone: "slate"
+    };
+  }
+
+  return {
+    label: "提前量",
+    value: `${Math.round(averageLeadTimeDays)} 天`,
+    detail: leadTimeScore >= 0.62 ? "常在事件进入尾声前表达判断。" : "多在信息更充分后表达判断。",
+    tone: leadTimeScore >= 0.62 ? "mint" : "blue"
+  };
+}
+
+function getMinoritySignal(minorityCorrectCount: number): ScoreSignalSummary {
+  return {
+    label: "少数派命中",
+    value: `${minorityCorrectCount} 次`,
+    detail: minorityCorrectCount > 0 ? "曾在社区预期较分散时给出正确判断。" : "暂未形成少数派命中样本。",
+    tone: minorityCorrectCount > 0 ? "violet" : "slate"
+  };
+}
+
+function getDiversitySignal(categoryCount: number): ScoreSignalSummary {
+  return {
+    label: "领域覆盖",
+    value: `${categoryCount} 类`,
+    detail: categoryCount >= 3 ? "预测记录覆盖多个未来事件领域。" : "当前主要集中在少数领域。",
+    tone: categoryCount >= 3 ? "blue" : "slate"
+  };
+}
+
+function getStabilitySignal(calibrationScore: number, leadConsistencyScore: number): ScoreSignalSummary {
+  const stabilityScore = (calibrationScore + leadConsistencyScore) / 2;
+
+  if (stabilityScore >= 0.68) {
+    return {
+      label: "稳定性",
+      value: "较稳定",
+      detail: "信心强度与历史结果、提交节奏整体更一致。",
+      tone: "mint"
+    };
+  }
+  if (stabilityScore >= 0.52) {
+    return {
+      label: "稳定性",
+      value: "校准中",
+      detail: "已有可观察轨迹，仍需要更多验证样本。",
+      tone: "blue"
+    };
+  }
+  return {
+    label: "稳定性",
+    value: "样本少",
+    detail: "当前样本还不足以判断长期稳定性。",
+    tone: "slate"
+  };
+}
+
 export function calculateForecastScore(predictions: ForecastScoringPrediction[]): ForecastScoreSummary {
   const resolvedPredictions = getResolvedPredictions(predictions);
   const correctPredictions = resolvedPredictions.filter((prediction) => prediction.isCorrect);
@@ -221,9 +301,13 @@ export function calculateForecastScore(predictions: ForecastScoringPrediction[])
   const calibrationScore = average(resolvedPredictions.map(getConfidenceCalibration)) || 0.5;
   const difficultyScore = average(correctPredictions.map(getPredictionDifficulty)) || 0.35;
   const minorityCorrectCount = correctPredictions.filter((prediction) => getChoiceProbability(prediction) < 45).length;
+  const difficultCorrectCount = correctPredictions.filter((prediction) => getPredictionDifficulty(prediction) > 0.55).length;
   const categoryDiversityScore = clamp(categoryScores.length / 5);
+  const categoryCount = categoryScores.length;
   const activityScore = clamp(Math.log1p(predictionCount) / Math.log(18));
   const sampleConfidence = 1 - Math.exp(-resolvedPredictionCount / 3.2);
+  const leadReferencePredictions = resolvedPredictions.length > 0 ? resolvedPredictions : predictions;
+  const averageLeadTimeDays = round(average(leadReferencePredictions.map(getLeadDays)), 0);
   const rawScore =
     100 *
     (accuracyScore * 0.36 +
@@ -257,12 +341,22 @@ export function calculateForecastScore(predictions: ForecastScoringPrediction[])
     predictionCount,
     resolvedPredictionCount,
     streak: getStreak(resolvedPredictions),
-    representativeCount: minorityCorrectCount + correctPredictions.filter((prediction) => getPredictionDifficulty(prediction) > 0.55).length,
+    representativeCount: minorityCorrectCount + difficultCorrectCount,
     specialty: topCategory ? `${topCategory.label} · ${badges[0]}` : "综合观察",
     badges,
     categoryScores,
     topCategoryLabel: topCategory?.label ?? "综合",
     topCategoryAccuracy: topCategory?.accuracy ?? 0,
-    insight: `综合已验证表现、提前量、信心稳定性、事件波动和领域覆盖计算。`
+    minorityCorrectCount,
+    difficultCorrectCount,
+    categoryCount,
+    averageLeadTimeDays,
+    scoreSignals: [
+      getLeadSignal(averageLeadTimeDays, leadTimeScore),
+      getMinoritySignal(minorityCorrectCount),
+      getDiversitySignal(categoryCount),
+      getStabilitySignal(calibrationScore, leadConsistencyScore)
+    ],
+    insight: `综合已验证表现、提前量、信心强度、事件波动、少数派判断和领域覆盖评估。`
   };
 }

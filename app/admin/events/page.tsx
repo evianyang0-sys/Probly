@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import { AdminEventForm } from "@/components/admin/admin-event-form";
+import { refreshAllUserScoresAction } from "@/lib/admin-score-actions";
 import { getEventStatusLabel } from "@/lib/event-status";
 import { getAdminEventPageData } from "@/lib/admin-events";
 
@@ -11,6 +12,7 @@ type AdminEventsPageProps = {
     event?: string;
     saved?: string;
     error?: string;
+    scoreRefresh?: string;
   }>;
 };
 
@@ -27,13 +29,27 @@ function getNotice(saved?: string, error?: string) {
   return undefined;
 }
 
+function getScoreNotice(scoreRefresh?: string) {
+  if (!scoreRefresh) {
+    return undefined;
+  }
+
+  const count = Number(scoreRefresh);
+  if (!Number.isFinite(count)) {
+    return "预测能力评分已重算。";
+  }
+
+  return `已按当前预测记录重算 ${count.toLocaleString()} 位用户的预测能力评分。`;
+}
+
 export default async function AdminEventsPage({ searchParams }: AdminEventsPageProps) {
-  const [{ event: selectedEventId, saved, error }, { events, categories }] = await Promise.all([
+  const [{ event: selectedEventId, saved, error, scoreRefresh }, { events, categories }] = await Promise.all([
     searchParams,
     getAdminEventPageData()
   ]);
   const selectedEvent = events.find((event) => event.id === selectedEventId);
   const notice = getNotice(saved, error);
+  const scoreNotice = getScoreNotice(scoreRefresh);
   const statusSummary = adminStatusSummary.map((status) => ({
     status,
     label: getEventStatusLabel(status),
@@ -65,6 +81,18 @@ export default async function AdminEventsPage({ searchParams }: AdminEventsPageP
                 <strong>{item.count}</strong>
               </div>
             ))}
+          </div>
+          <div className="admin-maintenance-strip">
+            <div className="admin-maintenance-copy">
+              <span>评分维护</span>
+              <strong>按当前预测记录重算用户预测能力</strong>
+            </div>
+            {scoreNotice ? <div className="admin-message admin-success">{scoreNotice}</div> : null}
+            <form action={refreshAllUserScoresAction} className="admin-maintenance-form">
+              <button className="admin-secondary-action" type="submit">
+                重算全部用户评分
+              </button>
+            </form>
           </div>
           <div className="admin-table-wrap">
             <table className="admin-table">

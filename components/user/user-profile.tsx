@@ -120,6 +120,15 @@ export function UserProfile({
               <p>基于已验证记录计算</p>
             </div>
           </div>
+          <div className="profile-signal-grid">
+            {user.abilitySignals.map((signal) => (
+              <div className={`profile-signal-card profile-signal-${signal.tone}`} key={signal.label}>
+                <span>{signal.label}</span>
+                <strong>{signal.value}</strong>
+                <p>{signal.detail}</p>
+              </div>
+            ))}
+          </div>
           <div className="badge-list">
             {user.badges.map((badge) => (
               <span key={badge}>

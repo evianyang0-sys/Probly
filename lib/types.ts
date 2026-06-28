@@ -62,9 +62,18 @@ export type LeaderboardUser = {
   abilityRating: number;
   accuracy: number;
   predictionCount: number;
+  resolvedPredictionCount: number;
+  representativeCount: number;
   streak: number;
   specialty: string;
   badge: string;
+};
+
+export type AbilitySignal = {
+  label: string;
+  value: string;
+  detail: string;
+  tone: "mint" | "violet" | "blue" | "slate";
 };
 
 export type ProfileUser = {
@@ -82,6 +91,7 @@ export type ProfileUser = {
   reputation: string;
   specialties: string[];
   badges: string[];
+  abilitySignals: AbilitySignal[];
   topCategoryLabel: string;
   topCategoryAccuracy: number;
   insight: string;

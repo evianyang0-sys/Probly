@@ -218,11 +218,11 @@ export const currentUserPredictions: MockPrediction[] = [
 ];
 
 export const leaderboardUsers: LeaderboardUser[] = [
-  { rank: 1, name: "Nova Insight", handle: "nova-insight", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=128&q=80", abilityRating: 96.4, accuracy: 68, predictionCount: 142, streak: 9, specialty: "科技 · 天气", badge: "信号先行者" },
-  { rank: 2, name: "Sage Mind", handle: "sage-mind", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=128&q=80", abilityRating: 93.1, accuracy: 65, predictionCount: 118, streak: 7, specialty: "文化 · 体育", badge: "稳定判断" },
-  { rank: 3, name: "Quantum Pioneer", handle: "quantum-pioneer", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=128&q=80", abilityRating: 90.2, accuracy: 61, predictionCount: 96, streak: 6, specialty: "科技 · 突发", badge: "少数派洞察" },
-  { rank: 4, name: "Clarity", handle: "clarity", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=128&q=80", abilityRating: 88.7, accuracy: 62, predictionCount: 83, streak: 5, specialty: "天气 · 突发", badge: "观察者" },
-  { rank: 5, name: "Athenae", handle: "athenae", avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=128&q=80", abilityRating: 87.5, accuracy: 56, predictionCount: 75, streak: 4, specialty: "电竞 · 文化", badge: "节奏捕手" }
+  { rank: 1, name: "Nova Insight", handle: "nova-insight", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=128&q=80", abilityRating: 96.4, accuracy: 68, predictionCount: 142, resolvedPredictionCount: 50, representativeCount: 17, streak: 9, specialty: "科技 · 天气", badge: "信号先行者" },
+  { rank: 2, name: "Sage Mind", handle: "sage-mind", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=128&q=80", abilityRating: 93.1, accuracy: 65, predictionCount: 118, resolvedPredictionCount: 41, representativeCount: 14, streak: 7, specialty: "文化 · 体育", badge: "稳定判断" },
+  { rank: 3, name: "Quantum Pioneer", handle: "quantum-pioneer", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=128&q=80", abilityRating: 90.2, accuracy: 61, predictionCount: 96, resolvedPredictionCount: 34, representativeCount: 12, streak: 6, specialty: "科技 · 突发", badge: "少数派洞察" },
+  { rank: 4, name: "Clarity", handle: "clarity", avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=128&q=80", abilityRating: 88.7, accuracy: 62, predictionCount: 83, resolvedPredictionCount: 29, representativeCount: 10, streak: 5, specialty: "天气 · 突发", badge: "观察者" },
+  { rank: 5, name: "Athenae", handle: "athenae", avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=128&q=80", abilityRating: 87.5, accuracy: 56, predictionCount: 75, resolvedPredictionCount: 26, representativeCount: 9, streak: 4, specialty: "电竞 · 文化", badge: "节奏捕手" }
 ];
 
 export const profileUsers: ProfileUser[] = leaderboardUsers.map((user) => ({
@@ -234,15 +234,21 @@ export const profileUsers: ProfileUser[] = leaderboardUsers.map((user) => ({
   rank: user.rank,
   accuracy: user.accuracy,
   predictionCount: user.predictionCount,
-  resolvedPredictionCount: Math.max(1, Math.round(user.predictionCount * 0.35)),
-  representativeCount: Math.max(1, Math.round(user.predictionCount * 0.12)),
+  resolvedPredictionCount: user.resolvedPredictionCount,
+  representativeCount: user.representativeCount,
   streak: user.streak,
   reputation: user.rank <= 2 ? "高质量判断者" : "稳定观察者",
   specialties: user.specialty.split(" · "),
   badges: [user.badge, "连续命中", "高质量理由"],
+  abilitySignals: [
+    { label: "提前量", value: "42 天", detail: "常在事件进入尾声前表达判断。", tone: "mint" },
+    { label: "少数派命中", value: "3 次", detail: "曾在社区预期较分散时给出正确判断。", tone: "violet" },
+    { label: "领域覆盖", value: `${user.specialty.split(" · ").length} 类`, detail: "预测记录覆盖多个未来事件领域。", tone: "blue" },
+    { label: "稳定性", value: "较稳定", detail: "信心强度与历史结果、提交节奏整体更一致。", tone: "mint" }
+  ],
   topCategoryLabel: user.specialty.split(" · ")[0] ?? "综合",
   topCategoryAccuracy: user.accuracy,
-  insight: "综合已验证表现、提前量、信心稳定性、事件波动和领域覆盖计算。"
+  insight: "综合已验证表现、提前量、信心强度、事件波动、少数派判断和领域覆盖评估。"
 }));
 
 export const profileUser = profileUsers[0];
