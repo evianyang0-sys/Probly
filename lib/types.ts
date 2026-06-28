@@ -1,4 +1,4 @@
-﻿export type CategoryKey =
+export type CategoryKey =
   | "finance"
   | "sports"
   | "breaking"
@@ -76,8 +76,24 @@ export type ProfileUser = {
   rank: number;
   accuracy: number;
   predictionCount: number;
+  resolvedPredictionCount: number;
+  representativeCount: number;
+  streak: number;
   reputation: string;
   specialties: string[];
   badges: string[];
+  topCategoryLabel: string;
+  topCategoryAccuracy: number;
+  insight: string;
+};
+
+export type ProfilePrediction = {
+  id: string;
+  eventId: string;
+  title: string;
+  categoryLabel: string;
+  choice: PredictionChoice;
+  confidence: number;
+  result: string;
 };
 

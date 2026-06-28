@@ -2,16 +2,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { Award, BadgeCheck, ChartNoAxesCombined, CircleCheckBig, Star, Trophy } from "lucide-react";
 import { ProbabilityBar, ProbabilityRing } from "@/components/ui/probability-visuals";
-import { futureEvents } from "@/lib/mock-data";
-import type { ProfileUser } from "@/lib/types";
+import type { ProfilePrediction, ProfileUser } from "@/lib/types";
 
-const recentPredictions = [
-  { event: futureEvents[0], choice: "Yes", confidence: 82, result: "等待验证" },
-  { event: futureEvents[4], choice: "Yes", confidence: 74, result: "等待验证" },
-  { event: futureEvents[6], choice: "No", confidence: 66, result: "已验证" }
-];
+function formatChoice(choice: ProfilePrediction["choice"]) {
+  return choice === "yes" ? "Yes" : "No";
+}
 
-export function UserProfile({ user }: { user: ProfileUser }) {
+function ResultIcon({ result }: { result: string }) {
+  return result === "预期被验证" ? <CircleCheckBig size={18} /> : <ChartNoAxesCombined size={18} />;
+}
+
+export function UserProfile({
+  recentPredictions,
+  user
+}: {
+  recentPredictions: ProfilePrediction[];
+  user: ProfileUser;
+}) {
+  const specialties = user.specialties.length > 0 ? user.specialties : ["综合"];
+
   return (
     <div className="profile-page">
       <section className="profile-header surface-card">
@@ -29,7 +38,7 @@ export function UserProfile({ user }: { user: ProfileUser }) {
             </div>
             <p>@{user.handle} · {user.reputation}</p>
             <div className="profile-specialties">
-              {user.specialties.map((specialty) => (
+              {specialties.map((specialty) => (
                 <span key={specialty}>{specialty}</span>
               ))}
             </div>
@@ -51,17 +60,17 @@ export function UserProfile({ user }: { user: ProfileUser }) {
         <div className="profile-stat surface-card">
           <span>预测次数</span>
           <strong>{user.predictionCount}</strong>
-          <small>跨 7 个关注领域</small>
+          <small>已验证 {user.resolvedPredictionCount} 条</small>
         </div>
         <div className="profile-stat surface-card">
           <span>代表性判断</span>
-          <strong>18</strong>
-          <small>被社区标记为高质量</small>
+          <strong>{user.representativeCount}</strong>
+          <small>少数派命中与高难度事件</small>
         </div>
         <div className="profile-stat surface-card">
           <span>连续命中</span>
-          <strong>9</strong>
-          <small>最近一次验证更新</small>
+          <strong>{user.streak}</strong>
+          <small>按最近已验证事件计算</small>
         </div>
       </section>
 
@@ -78,16 +87,16 @@ export function UserProfile({ user }: { user: ProfileUser }) {
           </div>
           <div className="profile-list">
             {recentPredictions.map((prediction) => (
-              <Link className="profile-prediction" href={`/events/${prediction.event.id}`} key={prediction.event.id}>
+              <Link className="profile-prediction" href={`/events/${prediction.eventId}`} key={prediction.id}>
                 <span className="prediction-result-mark">
-                  {prediction.result === "已验证" ? <CircleCheckBig size={18} /> : <ChartNoAxesCombined size={18} />}
+                  <ResultIcon result={prediction.result} />
                 </span>
                 <div>
-                  <strong>{prediction.event.title}</strong>
-                  <span>{prediction.event.categoryLabel} · {prediction.result}</span>
+                  <strong>{prediction.title}</strong>
+                  <span>{prediction.categoryLabel} · {prediction.result}</span>
                 </div>
                 <div className="profile-prediction-choice">
-                  <strong>{prediction.choice}</strong>
+                  <strong>{formatChoice(prediction.choice)}</strong>
                   <span>{prediction.confidence} 信心点数</span>
                 </div>
               </Link>
@@ -104,11 +113,11 @@ export function UserProfile({ user }: { user: ProfileUser }) {
             <Trophy size={19} />
           </div>
           <div className="profile-ring-layout">
-            <ProbabilityRing yesProbability={68} />
+            <ProbabilityRing yesProbability={user.topCategoryAccuracy} />
             <div>
-              <span>科技事件准确率</span>
-              <strong>72%</strong>
-              <p>高于全站平均表现</p>
+              <span>{user.topCategoryLabel}事件准确率</span>
+              <strong>{user.topCategoryAccuracy}%</strong>
+              <p>基于已验证记录计算</p>
             </div>
           </div>
           <div className="badge-list">
@@ -121,7 +130,7 @@ export function UserProfile({ user }: { user: ProfileUser }) {
           </div>
           <div className="profile-insight-note">
             <Award size={17} />
-            这位用户更擅长在科技与天气事件中提前形成稳定判断。
+            {user.insight}
           </div>
         </aside>
       </section>

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { UserProfile } from "@/components/user/user-profile";
-import { profileUsers } from "@/lib/mock-data";
+import { getUserProfileByHandle } from "@/lib/leaderboard-data";
 
 export default async function UserPage({
   params
@@ -9,16 +9,15 @@ export default async function UserPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const profile = await getUserProfileByHandle(id);
 
-  const profileUser = profileUsers.find((user) => user.id === id);
-
-  if (!profileUser) {
+  if (!profile) {
     notFound();
   }
 
   return (
     <AppShell>
-      <UserProfile user={profileUser} />
+      <UserProfile recentPredictions={profile.recentPredictions} user={profile.user} />
     </AppShell>
   );
 }

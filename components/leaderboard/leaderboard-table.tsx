@@ -16,7 +16,13 @@ function RankIcon({ rank }: { rank: number }) {
   return <span>{rank}</span>;
 }
 
-export function LeaderboardTable({ users }: { users: LeaderboardUser[] }) {
+export function LeaderboardTable({
+  users,
+  totalVerifiedPredictions
+}: {
+  users: LeaderboardUser[];
+  totalVerifiedPredictions: number;
+}) {
   return (
     <section className="leaderboard-card surface-card">
       <div className="leaderboard-banner">
@@ -26,7 +32,7 @@ export function LeaderboardTable({ users }: { users: LeaderboardUser[] }) {
         </div>
         <div className="leaderboard-banner-stat">
           <Sparkles size={18} />
-          <span>1,128 个已验证判断</span>
+          <span>{totalVerifiedPredictions.toLocaleString()} 个已验证判断</span>
         </div>
       </div>
       <div className="leaderboard-table-wrap">

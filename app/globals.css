@@ -2014,6 +2014,60 @@ select:focus {
   color: #71809a;
   background: #f8faff;
 }
+.state-boundary {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 720px;
+  margin: 64px auto 0;
+  padding: 34px;
+}
+
+.state-boundary-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  color: #5d4bf0;
+  background: #f0efff;
+}
+
+.state-boundary h1 {
+  max-width: 620px;
+  margin: 0;
+  color: #263855;
+  font-size: 34px;
+  line-height: 1.12;
+}
+
+.state-boundary p {
+  max-width: 620px;
+  margin: 0;
+  color: #687892;
+  line-height: 1.7;
+}
+
+.state-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.state-boundary-actions .primary-action {
+  display: inline-flex;
+  width: auto;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.state-boundary-actions span {
+  color: #8996ae;
+  font-size: 12px;
+}
 /* Compact, event-first home surface. */
 .top-nav {
   min-height: 66px;

@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   CategoryKey,
   FutureEvent,
   LeaderboardUser,
@@ -234,9 +234,15 @@ export const profileUsers: ProfileUser[] = leaderboardUsers.map((user) => ({
   rank: user.rank,
   accuracy: user.accuracy,
   predictionCount: user.predictionCount,
+  resolvedPredictionCount: Math.max(1, Math.round(user.predictionCount * 0.35)),
+  representativeCount: Math.max(1, Math.round(user.predictionCount * 0.12)),
+  streak: user.streak,
   reputation: user.rank <= 2 ? "高质量判断者" : "稳定观察者",
   specialties: user.specialty.split(" · "),
-  badges: [user.badge, "连续命中", "高质量理由"]
+  badges: [user.badge, "连续命中", "高质量理由"],
+  topCategoryLabel: user.specialty.split(" · ")[0] ?? "综合",
+  topCategoryAccuracy: user.accuracy,
+  insight: "综合已验证表现、提前量、信心稳定性、事件波动和领域覆盖计算。"
 }));
 
 export const profileUser = profileUsers[0];

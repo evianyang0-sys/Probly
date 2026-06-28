@@ -118,6 +118,7 @@ function revalidateEventPaths(eventId: string) {
   revalidatePath("/events");
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/me/predictions");
+  revalidatePath("/leaderboard");
   revalidatePath("/admin/events");
 }
 

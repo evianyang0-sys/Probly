@@ -1,8 +1,12 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { LeaderboardTable } from "@/components/leaderboard/leaderboard-table";
-import { leaderboardUsers } from "@/lib/mock-data";
+import { getLeaderboardData } from "@/lib/leaderboard-data";
 
-export default function LeaderboardPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LeaderboardPage() {
+  const { users, totalVerifiedPredictions } = await getLeaderboardData();
+
   return (
     <AppShell>
       <section className="page-heading leaderboard-heading">
@@ -13,10 +17,10 @@ export default function LeaderboardPage() {
         </div>
         <div className="heading-note">
           <span className="live-dot" />
-          本周更新
+          数据库实时汇总
         </div>
       </section>
-      <LeaderboardTable users={leaderboardUsers} />
+      <LeaderboardTable totalVerifiedPredictions={totalVerifiedPredictions} users={users} />
     </AppShell>
   );
 }

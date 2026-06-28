@@ -203,11 +203,35 @@ const events = [
 ];
 
 const predictions = [
-  { id: "prediction-apple", eventId: "apple-foldable-2026", choice: "yes", confidencePoints: 76, communityProbabilityAtSubmission: 61.4, submittedAt: "2026-06-14T10:00:00.000+08:00", reason: "产品节奏与供应链信号开始靠拢。" },
-  { id: "prediction-documentary", eventId: "documentary-opening-week", choice: "no", confidencePoints: 64, communityProbabilityAtSubmission: 49.1, submittedAt: "2026-06-14T10:00:00.000+08:00", reason: "排片覆盖很难在首周快速放大。" },
-  { id: "prediction-ai-demo", eventId: "ai-assistant-public-demo", choice: "yes", confidencePoints: 61, communityProbabilityAtSubmission: 48.2, submittedAt: "2026-06-08T10:00:00.000+08:00", reason: "公开页面曾出现演示入口占位。" },
-  { id: "prediction-record", eventId: "world-record-attempt", choice: "yes", confidencePoints: 72, communityProbabilityAtSubmission: 29.4, submittedAt: "2026-04-12T10:00:00.000+08:00", reason: "赛道条件可能给顶尖选手更高上限。" },
-  { id: "prediction-archive", eventId: "public-archive-release", choice: "yes", confidencePoints: 58, communityProbabilityAtSubmission: 41.8, submittedAt: "2026-03-09T10:00:00.000+08:00", reason: "馆藏目录更新是一个提前信号。" }
+  { id: "prediction-apple", userId: currentUserId, eventId: "apple-foldable-2026", choice: "yes", confidencePoints: 76, communityProbabilityAtSubmission: 61.4, submittedAt: "2026-06-14T10:00:00.000+08:00", reason: "产品节奏与供应链信号开始靠拢。" },
+  { id: "prediction-documentary", userId: currentUserId, eventId: "documentary-opening-week", choice: "no", confidencePoints: 64, communityProbabilityAtSubmission: 49.1, submittedAt: "2026-06-14T10:00:00.000+08:00", reason: "排片覆盖很难在首周快速放大。" },
+  { id: "prediction-ai-demo", userId: currentUserId, eventId: "ai-assistant-public-demo", choice: "yes", confidencePoints: 61, communityProbabilityAtSubmission: 48.2, submittedAt: "2026-06-08T10:00:00.000+08:00", reason: "公开页面曾出现演示入口占位。" },
+  { id: "prediction-record", userId: currentUserId, eventId: "world-record-attempt", choice: "yes", confidencePoints: 72, communityProbabilityAtSubmission: 29.4, submittedAt: "2026-04-12T10:00:00.000+08:00", reason: "赛道条件可能给顶尖选手更高上限。" },
+  { id: "prediction-archive", userId: currentUserId, eventId: "public-archive-release", choice: "yes", confidencePoints: 58, communityProbabilityAtSubmission: 41.8, submittedAt: "2026-03-09T10:00:00.000+08:00", reason: "馆藏目录更新是一个提前信号。" },
+
+  { id: "prediction-sage-record", userId: "sage-mind", eventId: "world-record-attempt", choice: "no", confidencePoints: 82, communityProbabilityAtSubmission: 24.6, submittedAt: "2026-03-18T09:20:00.000+08:00", reason: "世界纪录门槛过高，赛事目标更可能偏向名次。" },
+  { id: "prediction-sage-archive", userId: "sage-mind", eventId: "public-archive-release", choice: "yes", confidencePoints: 66, communityProbabilityAtSubmission: 39.9, submittedAt: "2026-02-02T11:00:00.000+08:00", reason: "目录更新与展览预告同时出现，开放窗口更清晰。" },
+  { id: "prediction-sage-documentary", userId: "sage-mind", eventId: "documentary-opening-week", choice: "yes", confidencePoints: 57, communityProbabilityAtSubmission: 47.2, submittedAt: "2026-05-30T16:00:00.000+08:00", reason: "点映口碑可能带动首周扩散。" },
+  { id: "prediction-sage-weather", userId: "sage-mind", eventId: "meteorological-rainfall", choice: "yes", confidencePoints: 74, communityProbabilityAtSubmission: 64.8, submittedAt: "2026-06-22T09:30:00.000+08:00", reason: "季风路径与前期降水都支持偏多判断。" },
+  { id: "prediction-sage-apple", userId: "sage-mind", eventId: "apple-foldable-2026", choice: "no", confidencePoints: 54, communityProbabilityAtSubmission: 62.2, submittedAt: "2026-06-19T13:20:00.000+08:00", reason: "量产节奏和产品命名仍不充分。" },
+
+  { id: "prediction-quantum-record", userId: "quantum-pioneer", eventId: "world-record-attempt", choice: "no", confidencePoints: 69, communityProbabilityAtSubmission: 26.1, submittedAt: "2026-04-05T12:40:00.000+08:00", reason: "近期最好成绩接近但并未形成稳定破纪录趋势。" },
+  { id: "prediction-quantum-archive", userId: "quantum-pioneer", eventId: "public-archive-release", choice: "no", confidencePoints: 63, communityProbabilityAtSubmission: 44.8, submittedAt: "2026-03-21T15:10:00.000+08:00", reason: "公开目录没有给出明确上线日期。" },
+  { id: "prediction-quantum-ai", userId: "quantum-pioneer", eventId: "ai-assistant-public-demo", choice: "no", confidencePoints: 52, communityProbabilityAtSubmission: 46.9, submittedAt: "2026-06-10T20:00:00.000+08:00", reason: "开放入口条件可能仍会限制在邀请范围。" },
+  { id: "prediction-quantum-team", userId: "quantum-pioneer", eventId: "team-aurora-final", choice: "yes", confidencePoints: 71, communityProbabilityAtSubmission: 51.2, submittedAt: "2026-06-18T18:20:00.000+08:00", reason: "版本变化契合队伍强项。" },
+  { id: "prediction-quantum-documentary", userId: "quantum-pioneer", eventId: "documentary-opening-week", choice: "no", confidencePoints: 61, communityProbabilityAtSubmission: 49.4, submittedAt: "2026-06-10T09:00:00.000+08:00", reason: "纪录片首周放大需要更强排片支撑。" },
+
+  { id: "prediction-clarity-record", userId: "clarity", eventId: "world-record-attempt", choice: "yes", confidencePoints: 58, communityProbabilityAtSubmission: 23.5, submittedAt: "2026-03-12T10:40:00.000+08:00", reason: "新秀赛季曲线很陡，仍有小概率窗口。" },
+  { id: "prediction-clarity-archive", userId: "clarity", eventId: "public-archive-release", choice: "yes", confidencePoints: 72, communityProbabilityAtSubmission: 42.6, submittedAt: "2026-02-27T14:30:00.000+08:00", reason: "公开展览计划通常会提前带动线上开放。" },
+  { id: "prediction-clarity-documentary", userId: "clarity", eventId: "documentary-opening-week", choice: "no", confidencePoints: 68, communityProbabilityAtSubmission: 50.2, submittedAt: "2026-06-05T11:15:00.000+08:00", reason: "题材热度高，但首周触达面仍受限。" },
+  { id: "prediction-clarity-weather", userId: "clarity", eventId: "meteorological-rainfall", choice: "no", confidencePoints: 46, communityProbabilityAtSubmission: 66.1, submittedAt: "2026-06-26T08:30:00.000+08:00", reason: "台风路径偏移可能改变月末累计。" },
+  { id: "prediction-clarity-starship", userId: "clarity", eventId: "starship-crewed-mission", choice: "no", confidencePoints: 79, communityProbabilityAtSubmission: 39.4, submittedAt: "2026-06-12T21:00:00.000+08:00", reason: "安全验证链条还没有足够公开确认。" },
+
+  { id: "prediction-athenae-record", userId: "athenae", eventId: "world-record-attempt", choice: "no", confidencePoints: 77, communityProbabilityAtSubmission: 22.8, submittedAt: "2026-05-02T18:00:00.000+08:00", reason: "临近决赛仍缺少破纪录节奏信号。" },
+  { id: "prediction-athenae-archive", userId: "athenae", eventId: "public-archive-release", choice: "yes", confidencePoints: 55, communityProbabilityAtSubmission: 45.1, submittedAt: "2026-04-12T09:30:00.000+08:00", reason: "馆藏目录更新已经接近开放条件。" },
+  { id: "prediction-athenae-ai", userId: "athenae", eventId: "ai-assistant-public-demo", choice: "yes", confidencePoints: 60, communityProbabilityAtSubmission: 47.5, submittedAt: "2026-06-02T10:15:00.000+08:00", reason: "公开页面的占位变化值得重视。" },
+  { id: "prediction-athenae-team", userId: "athenae", eventId: "team-aurora-final", choice: "no", confidencePoints: 62, communityProbabilityAtSubmission: 53.8, submittedAt: "2026-07-01T12:00:00.000+08:00", reason: "系列赛经验可能成为短板。" },
+  { id: "prediction-athenae-apple", userId: "athenae", eventId: "apple-foldable-2026", choice: "yes", confidencePoints: 69, communityProbabilityAtSubmission: 59.7, submittedAt: "2026-06-11T10:30:00.000+08:00", reason: "供应链信号已经比去年更集中。" }
 ];
 
 function getCommunityProbability(event) {
@@ -278,7 +302,7 @@ async function main() {
     await prisma.prediction.create({
       data: {
         id: prediction.id,
-        userId: currentUserId,
+        userId: prediction.userId,
         eventId: prediction.eventId,
         choice: prediction.choice,
         confidencePoints: prediction.confidencePoints,
@@ -288,7 +312,7 @@ async function main() {
         isCorrect: event?.status === "invalid" ? null : isCorrect,
         confidenceRecords: {
           create: {
-            userId: currentUserId,
+            userId: prediction.userId,
             eventId: prediction.eventId,
             amount: -prediction.confidencePoints,
             reason: "prediction_submission",
