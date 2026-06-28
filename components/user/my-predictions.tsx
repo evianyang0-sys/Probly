@@ -1,61 +1,89 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock3, CircleX } from "lucide-react";
-import { useMockProbly } from "@/components/state/mock-probly-provider";
+import { Activity, ArrowRight, CheckCircle2, CircleX, Clock3, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { formatProbability } from "@/lib/community-probability";
-import type { FutureEvent, MockPrediction } from "@/lib/types";
+import type { MyPredictionGroup, MyPredictionItem, PredictionChoice } from "@/lib/types";
 
-function PredictionRow({ event, prediction }: { event: FutureEvent; prediction: MockPrediction }) {
-  const verified = event.status === "resolved" && event.verifiedOutcome;
-  const invalid = event.status === "invalid";
-  const matched = verified && event.verifiedOutcome === prediction.choice;
-  const Icon = invalid ? CircleX : verified ? (matched ? CheckCircle2 : CircleX) : Clock3;
-  const statusText = invalid
-    ? "事件无效"
-    : verified
-    ? matched
-      ? "预期被验证"
-      : "预期被违背"
-    : event.status === "closed"
-      ? "等待验证"
-      : "进行中";
+function formatChoice(choice: PredictionChoice) {
+  return choice === "yes" ? "Yes" : "No";
+}
+
+function formatDelta(change: number) {
+  if (change === 0) {
+    return "0";
+  }
+
+  const prefix = change > 0 ? "+" : "-";
+  return prefix + formatProbability(Math.abs(change));
+}
+
+function ResultIcon({ tone }: { tone: MyPredictionItem["resultTone"] }) {
+  const Icon =
+    tone === "verified" ? CheckCircle2 : tone === "missed" || tone === "invalid" ? CircleX : tone === "active" ? Activity : Clock3;
+
+  return <Icon size={18} />;
+}
+
+function ProbabilityDelta({ change }: { change: number }) {
+  const Icon = change > 0 ? TrendingUp : change < 0 ? TrendingDown : Minus;
+  const tone = change > 0 ? "up" : change < 0 ? "down" : "flat";
 
   return (
-    <Link className="my-prediction-row" href={`/events/${event.id}`}>
-      <span className={matched ? "prediction-result-mark prediction-result-verified" : invalid ? "prediction-result-mark prediction-result-invalid" : "prediction-result-mark"}>
-        <Icon size={18} />
+    <span className={"my-prediction-delta my-prediction-delta-" + tone}>
+      <Icon size={12} />
+      {formatDelta(change)}
+    </span>
+  );
+}
+
+function getTimelineText(prediction: MyPredictionItem) {
+  if (prediction.invalidReason) {
+    return "无效原因：" + prediction.invalidReason;
+  }
+
+  if (prediction.outcomeSummary) {
+    return "结果说明：" + prediction.outcomeSummary;
+  }
+
+  if (prediction.status === "active") {
+    return "截止时间：" + prediction.closeTime;
+  }
+
+  return "预计验证：" + prediction.resolutionTime;
+}
+
+function PredictionRow({ prediction }: { prediction: MyPredictionItem }) {
+  return (
+    <Link className="my-prediction-row" href={"/events/" + prediction.eventId}>
+      <span className={"prediction-result-mark prediction-result-" + prediction.resultTone}>
+        <ResultIcon tone={prediction.resultTone} />
       </span>
-      <div>
-        <strong>{event.title}</strong>
-        <span>{event.categoryLabel} · {statusText}</span>
+      <div className="my-prediction-main">
+        <strong>{prediction.title}</strong>
+        <span>
+          {prediction.categoryLabel} · {prediction.resultLabel} · 提交于 {prediction.submittedAt}
+        </span>
+        <small>{getTimelineText(prediction)}</small>
       </div>
       <div className="my-prediction-snapshot">
         <span>提交时 Yes {formatProbability(prediction.communityProbabilityAtSubmission)}%</span>
-        <strong>{prediction.choice === "yes" ? "Yes" : "No"} · {prediction.confidence} 信心点数</strong>
+        <span>
+          当前 Yes {formatProbability(prediction.currentCommunityProbability)}%
+          <ProbabilityDelta change={prediction.probabilityChange} />
+        </span>
+        <strong>
+          {formatChoice(prediction.choice)} · {prediction.confidence} 信心点数
+        </strong>
       </div>
       <ArrowRight size={16} />
     </Link>
   );
 }
 
-export function MyPredictions() {
-  const { events, predictions } = useMockProbly();
-  const predictionEvents = predictions.flatMap((prediction) => {
-    const event = events.find((item) => item.id === prediction.eventId);
-    return event ? [{ event, prediction }] : [];
-  });
-  const active = predictionEvents.filter(({ event }) => event.status === "active");
-  const waiting = predictionEvents.filter(({ event }) => event.status === "closed");
-  const resolved = predictionEvents.filter(({ event }) => event.status === "resolved");
-  const invalid = predictionEvents.filter(({ event }) => event.status === "invalid");
-
-  const groups = [
-    { title: "进行中的预测", detail: "仍可观察社区预期变化", items: active },
-    { title: "等待验证", detail: "事件已截止，等待结算来源确认", items: waiting },
-    { title: "已验证结果", detail: "查看事实如何回应当时的判断", items: resolved },
-    { title: "无效事件", detail: "不判定预期是否命中", items: invalid }
-  ];
+export function MyPredictions({ groups }: { groups: MyPredictionGroup[] }) {
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const activeCount = groups.find((group) => group.key === "active")?.items.length ?? 0;
+  const waitingCount = groups.find((group) => group.key === "waiting")?.items.length ?? 0;
+  const resolvedCount = groups.find((group) => group.key === "resolved")?.items.length ?? 0;
 
   return (
     <div className="my-predictions-page">
@@ -66,9 +94,29 @@ export function MyPredictions() {
           <p>提交时社区概率会被保留，用来回看群体预期如何变化。</p>
         </div>
       </section>
+
+      <section className="my-prediction-summary surface-card">
+        <div>
+          <span>全部预测</span>
+          <strong>{total}</strong>
+        </div>
+        <div>
+          <span>进行中</span>
+          <strong>{activeCount}</strong>
+        </div>
+        <div>
+          <span>等待验证</span>
+          <strong>{waitingCount}</strong>
+        </div>
+        <div>
+          <span>已验证</span>
+          <strong>{resolvedCount}</strong>
+        </div>
+      </section>
+
       <div className="my-prediction-groups">
         {groups.map((group) => (
-          <section className="my-prediction-group surface-card" key={group.title}>
+          <section className="my-prediction-group surface-card" key={group.key}>
             <div className="card-section-heading">
               <div>
                 <p className="section-kicker">{group.detail}</p>
@@ -77,9 +125,11 @@ export function MyPredictions() {
               <span className="count-badge">{group.items.length}</span>
             </div>
             <div className="my-prediction-list">
-              {group.items.map(({ event, prediction }) => (
-                <PredictionRow event={event} key={prediction.id} prediction={prediction} />
-              ))}
+              {group.items.length > 0 ? (
+                group.items.map((prediction) => <PredictionRow key={prediction.id} prediction={prediction} />)
+              ) : (
+                <div className="my-prediction-empty">{group.emptyText}</div>
+              )}
             </div>
           </section>
         ))}

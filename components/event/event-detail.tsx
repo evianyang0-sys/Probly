@@ -264,8 +264,8 @@ export function EventDetail({ eventId }: { eventId: string }) {
           </section>
 
           <section className="reason-grid">
-            <ReasonList reasons={event.reasonsYes} title="支持 Yes 的理由" tone="yes" />
-            <ReasonList reasons={event.reasonsNo} title="支持 No 的理由" tone="no" />
+            <ReasonList reasons={event.reasonsYes} title="判断为 Yes 的理由" tone="yes" />
+            <ReasonList reasons={event.reasonsNo} title="判断为 No 的理由" tone="no" />
           </section>
         </article>
 

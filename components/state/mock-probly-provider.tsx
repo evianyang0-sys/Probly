@@ -72,13 +72,23 @@ export function MockProblyProvider({
     setEvents((currentEvents) =>
       currentEvents.map((event) =>
         event.id === input.eventId
-          ? {
-              ...event,
-              yesConfidencePoints: summary.yesConfidencePoints,
-              noConfidencePoints: summary.noConfidencePoints,
-              participantCount,
-              trend: [...event.trend.slice(-7), summary.after]
-            }
+          ? (() => {
+              const reason = input.reason.trim();
+              const nextReasonsYes =
+                reason && input.choice === "yes" ? [reason, ...event.reasonsYes].slice(0, 3) : event.reasonsYes;
+              const nextReasonsNo =
+                reason && input.choice === "no" ? [reason, ...event.reasonsNo].slice(0, 3) : event.reasonsNo;
+
+              return {
+                ...event,
+                yesConfidencePoints: summary.yesConfidencePoints,
+                noConfidencePoints: summary.noConfidencePoints,
+                participantCount,
+                trend: [...event.trend.slice(-7), summary.after],
+                reasonsYes: nextReasonsYes,
+                reasonsNo: nextReasonsNo
+              };
+            })()
           : event
       )
     );

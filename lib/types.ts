@@ -27,6 +27,38 @@ export type MockPrediction = PredictionSnapshot & {
   reason: string;
 };
 
+export type MyPredictionGroupKey = "active" | "waiting" | "resolved" | "invalid";
+
+export type MyPredictionItem = {
+  id: string;
+  eventId: string;
+  title: string;
+  categoryLabel: string;
+  status: EventStatus;
+  choice: PredictionChoice;
+  confidence: number;
+  reason: string;
+  submittedAt: string;
+  closeTime: string;
+  resolutionTime: string;
+  communityProbabilityAtSubmission: number;
+  currentCommunityProbability: number;
+  probabilityChange: number;
+  resultLabel: string;
+  resultTone: "active" | "waiting" | "verified" | "missed" | "invalid";
+  verifiedOutcome?: VerifiedOutcome;
+  outcomeSummary?: string;
+  invalidReason?: string;
+};
+
+export type MyPredictionGroup = {
+  key: MyPredictionGroupKey;
+  title: string;
+  detail: string;
+  emptyText: string;
+  items: MyPredictionItem[];
+};
+
 export type FutureEvent = {
   id: string;
   title: string;
