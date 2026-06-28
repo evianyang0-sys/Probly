@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { ArrowRight, CircleHelp, TimerReset, UsersRound } from "lucide-react";
@@ -45,10 +45,10 @@ export function HomeExperience() {
     <div className="home-dashboard-page">
       <section className="home-dashboard-title">
         <div>
-          <p className="eyebrow">群体洞察，更聪明的明天</p>
+          <p className="eyebrow">群体预期信息面板</p>
           <h1>今日值得判断</h1>
         </div>
-        <p>优先查看结果可验证、正在形成群体预期的未来事件。</p>
+        <p>快速浏览可验证未来事件、社区概率与参与信号。</p>
       </section>
 
       <section className="home-dashboard">
@@ -135,4 +135,3 @@ export function HomeExperience() {
     </div>
   );
 }
-

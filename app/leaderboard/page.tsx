@@ -17,7 +17,7 @@ export default async function LeaderboardPage() {
         </div>
         <div className="heading-note">
           <span className="live-dot" />
-          数据库实时汇总
+          数据库当前汇总
         </div>
       </section>
       <LeaderboardTable totalVerifiedPredictions={totalVerifiedPredictions} users={users} />

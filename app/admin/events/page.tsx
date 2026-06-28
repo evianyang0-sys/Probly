@@ -4,6 +4,8 @@ import { AdminEventForm } from "@/components/admin/admin-event-form";
 import { getEventStatusLabel } from "@/lib/event-status";
 import { getAdminEventPageData } from "@/lib/admin-events";
 
+const adminStatusSummary = ["draft", "active", "closed", "resolved", "invalid"] as const;
+
 type AdminEventsPageProps = {
   searchParams: Promise<{
     event?: string;
@@ -32,6 +34,11 @@ export default async function AdminEventsPage({ searchParams }: AdminEventsPageP
   ]);
   const selectedEvent = events.find((event) => event.id === selectedEventId);
   const notice = getNotice(saved, error);
+  const statusSummary = adminStatusSummary.map((status) => ({
+    status,
+    label: getEventStatusLabel(status),
+    count: events.filter((event) => event.status === status).length
+  }));
 
   return (
     <AppShell>
@@ -51,28 +58,47 @@ export default async function AdminEventsPage({ searchParams }: AdminEventsPageP
             </div>
             <span className="count-badge">{events.length} 条</span>
           </div>
+          <div className="admin-status-strip" aria-label="事件状态概览">
+            {statusSummary.map((item) => (
+              <div key={item.status}>
+                <span>{item.label}</span>
+                <strong>{item.count}</strong>
+              </div>
+            ))}
+          </div>
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
                   <th>事件</th>
-                  <th>分类</th>
-                  <th>截止时间</th>
-                  <th>状态</th>
+                  <th>分类与状态</th>
+                  <th>时间线</th>
+                  <th>参与人数</th>
                   <th>操作</th>
                 </tr>
               </thead>
               <tbody>
                 {events.map((event) => (
                   <tr key={event.id}>
-                    <td>
+                    <td className="admin-event-cell">
                       <strong>{event.title}</strong>
-                      <span>{event.participantCount.toLocaleString()} 人参与</span>
+                      <span>{event.description}</span>
                     </td>
-                    <td>{event.categoryLabel}</td>
-                    <td>{event.closeTime}</td>
                     <td>
-                      <span className={`status-chip status-${event.status}`}>{getEventStatusLabel(event.status)}</span>
+                      <div className="admin-taxonomy">
+                        <span>{event.categoryLabel}</span>
+                        <span className={`status-chip status-${event.status}`}>{getEventStatusLabel(event.status)}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="admin-time-stack">
+                        <span>开始 {event.startDate}</span>
+                        <span>截止 {event.closeTime}</span>
+                        <span>验证 {event.resolutionDate}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <strong className="admin-participant-count">{event.participantCount.toLocaleString()}</strong>
                     </td>
                     <td>
                       <Link className="admin-inline-link" href={`/admin/events?event=${event.id}`}>

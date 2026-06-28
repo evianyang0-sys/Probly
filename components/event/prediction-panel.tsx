@@ -61,10 +61,21 @@ export function PredictionPanel({ event }: { event: FutureEvent }) {
     <aside className="prediction-panel surface-card">
       <div className="prediction-heading">
         <div>
-          <span className="section-kicker">参与表达</span>
-          <h2>做出你的预测</h2>
+          <span className="section-kicker">预测输入</span>
+          <h2>Yes / No 判断</h2>
         </div>
         <Sparkles size={19} />
+      </div>
+
+      <div className="prediction-context">
+        <div>
+          <span>当前社区概率</span>
+          <strong>Yes {formatProbability(currentProbability)}%</strong>
+        </div>
+        <div>
+          <span>事件截止</span>
+          <strong>{event.closeTime}</strong>
+        </div>
       </div>
 
       {isSubmitted ? (
