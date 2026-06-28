@@ -1,11 +1,12 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { CategoryLeaderboard } from "@/components/leaderboard/category-leaderboard";
 import { LeaderboardTable } from "@/components/leaderboard/leaderboard-table";
 import { getLeaderboardData } from "@/lib/leaderboard-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function LeaderboardPage() {
-  const { users, totalVerifiedPredictions } = await getLeaderboardData();
+  const { categoryLeaderboards, users, totalVerifiedPredictions } = await getLeaderboardData();
 
   return (
     <AppShell>
@@ -21,6 +22,7 @@ export default async function LeaderboardPage() {
         </div>
       </section>
       <LeaderboardTable totalVerifiedPredictions={totalVerifiedPredictions} users={users} />
+      <CategoryLeaderboard categories={categoryLeaderboards} />
     </AppShell>
   );
 }

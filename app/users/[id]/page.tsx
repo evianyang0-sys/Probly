@@ -17,7 +17,7 @@ export default async function UserPage({
 
   return (
     <AppShell>
-      <UserProfile recentPredictions={profile.recentPredictions} user={profile.user} />
+      <UserProfile representativePredictions={profile.representativePredictions} user={profile.user} />
     </AppShell>
   );
 }

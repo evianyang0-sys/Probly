@@ -69,6 +69,26 @@ export type LeaderboardUser = {
   badge: string;
 };
 
+export type CategoryLeaderboardUser = {
+  rank: number;
+  name: string;
+  handle: string;
+  avatar: string;
+  abilityRating: number;
+  accuracy: number;
+  predictionCount: number;
+  resolvedPredictionCount: number;
+  badge: string;
+};
+
+export type CategoryLeaderboard = {
+  key: CategoryKey;
+  label: string;
+  totalPredictions: number;
+  totalResolvedPredictions: number;
+  leaders: CategoryLeaderboardUser[];
+};
+
 export type AbilitySignal = {
   label: string;
   value: string;
@@ -105,5 +125,7 @@ export type ProfilePrediction = {
   choice: PredictionChoice;
   confidence: number;
   result: string;
+  signalLabel: string;
+  signalDetail: string;
 };
 

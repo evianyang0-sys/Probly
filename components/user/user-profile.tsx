@@ -13,10 +13,10 @@ function ResultIcon({ result }: { result: string }) {
 }
 
 export function UserProfile({
-  recentPredictions,
+  representativePredictions,
   user
 }: {
-  recentPredictions: ProfilePrediction[];
+  representativePredictions: ProfilePrediction[];
   user: ProfileUser;
 }) {
   const specialties = user.specialties.length > 0 ? user.specialties : ["综合"];
@@ -78,15 +78,15 @@ export function UserProfile({
         <div className="profile-history surface-card">
           <div className="card-section-heading">
             <div>
-              <p className="section-kicker">预测记录</p>
-              <h2>近期判断</h2>
+              <p className="section-kicker">代表性预测</p>
+              <h2>最能体现判断力的记录</h2>
             </div>
             <Link className="text-link" href="/events">
               浏览事件
             </Link>
           </div>
           <div className="profile-list">
-            {recentPredictions.map((prediction) => (
+            {representativePredictions.map((prediction) => (
               <Link className="profile-prediction" href={`/events/${prediction.eventId}`} key={prediction.id}>
                 <span className="prediction-result-mark">
                   <ResultIcon result={prediction.result} />
@@ -94,6 +94,7 @@ export function UserProfile({
                 <div>
                   <strong>{prediction.title}</strong>
                   <span>{prediction.categoryLabel} · {prediction.result}</span>
+                  <small>{prediction.signalLabel} · {prediction.signalDetail}</small>
                 </div>
                 <div className="profile-prediction-choice">
                   <strong>{formatChoice(prediction.choice)}</strong>
