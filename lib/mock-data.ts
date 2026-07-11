@@ -2,8 +2,8 @@ import type {
   CategoryKey,
   FutureEvent,
   LeaderboardUser,
-  MockPrediction,
-  ProfileUser
+  ProfileUser,
+  UserPredictionRecord
 } from "@/lib/types";
 
 export const currentMockUserId = "mock-current-user";
@@ -209,7 +209,7 @@ export const futureEvents: FutureEvent[] = [
   }
 ];
 
-export const currentUserPredictions: MockPrediction[] = [
+export const currentUserPredictions: UserPredictionRecord[] = [
   { id: "prediction-apple", userId: currentMockUserId, eventId: "apple-foldable-2026", choice: "yes", confidence: 76, communityProbabilityAtSubmission: 61.4, submittedAt: "2026 年 6 月 14 日", reason: "产品节奏与供应链信号开始靠拢。" },
   { id: "prediction-documentary", userId: currentMockUserId, eventId: "documentary-opening-week", choice: "no", confidence: 64, communityProbabilityAtSubmission: 49.1, submittedAt: "2026 年 6 月 14 日", reason: "排片覆盖很难在首周快速放大。" },
   { id: "prediction-ai-demo", userId: currentMockUserId, eventId: "ai-assistant-public-demo", choice: "yes", confidence: 61, communityProbabilityAtSubmission: 48.2, submittedAt: "2026 年 6 月 8 日", reason: "公开页面曾出现演示入口占位。" },
@@ -252,4 +252,3 @@ export const profileUsers: ProfileUser[] = leaderboardUsers.map((user) => ({
 }));
 
 export const profileUser = profileUsers[0];
-

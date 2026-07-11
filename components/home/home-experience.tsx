@@ -5,14 +5,14 @@ import { ArrowRight, CircleHelp, TimerReset, UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CategoryChips } from "@/components/event/category-chips";
 import { EventCard } from "@/components/event/event-card";
-import { useMockProbly } from "@/components/state/mock-probly-provider";
+import { useProblyState } from "@/components/state/probly-state-provider";
 import { ProbabilityRing } from "@/components/ui/probability-visuals";
 import { getCommunityProbability } from "@/lib/community-probability";
 import { categoryOptions } from "@/lib/mock-data";
 import type { CategoryKey } from "@/lib/types";
 
 export function HomeExperience() {
-  const { events, sessionPredictionCount } = useMockProbly();
+  const { events, sessionPredictionCount } = useProblyState();
   const [selectedCategory, setSelectedCategory] = useState<"all" | CategoryKey>("all");
   const visibleEvents = useMemo(
     () =>

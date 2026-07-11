@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { CURRENT_USER_ID } from "@/lib/current-user";
 import { getCommunityProbability } from "@/lib/community-probability";
-import type { FutureEvent, MockPrediction, MyPredictionGroup, MyPredictionGroupKey, MyPredictionItem, PredictionSnapshot } from "@/lib/types";
+import { getPublicEventStatus } from "@/lib/event-lifecycle";
+import { getChinaDayBounds, getRemainingConfidencePoints } from "@/lib/prediction-rules";
+import type { EventStatus, FutureEvent, MyPredictionGroup, MyPredictionGroupKey, MyPredictionItem, PredictionSnapshot, SessionUser, UserPredictionRecord } from "@/lib/types";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Hong_Kong",
@@ -22,6 +23,11 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 
 const publicEventWhere = {
   status: { not: "draft" }
+};
+
+const emptyConfidenceState = {
+  dailyConfidencePoints: 0,
+  remainingConfidencePoints: 0
 };
 
 function formatDateTime(value: Date) {
@@ -65,8 +71,6 @@ export function toFutureEvent(event: Awaited<ReturnType<typeof prisma.futureEven
     reason: string;
   }>;
 }): FutureEvent {
-  const samplePredictionRecord = event.predictions?.find((prediction) => prediction.userId === CURRENT_USER_ID);
-  const samplePrediction = samplePredictionRecord ? toSnapshot(samplePredictionRecord) : undefined;
   const trend = parseJsonArray(event.trendJson).map(Number).filter(Number.isFinite);
   const storedReasonsYes = parseJsonArray(event.reasonsYesJson);
   const storedReasonsNo = parseJsonArray(event.reasonsNoJson);
@@ -77,6 +81,7 @@ export function toFutureEvent(event: Awaited<ReturnType<typeof prisma.futureEven
   const recentReasonsNo = recentReasons
     .filter((prediction) => prediction.choice === "no" && prediction.reason.trim())
     .map((prediction) => prediction.reason.trim());
+  const publicStatus = getPublicEventStatus(event.status as EventStatus, event.closesAt);
 
   return {
     id: event.id,
@@ -96,17 +101,16 @@ export function toFutureEvent(event: Awaited<ReturnType<typeof prisma.futureEven
     trend: trend.length > 0 ? trend : [0],
     imageUrl: event.imageUrl,
     imageAlt: event.imageAlt,
-    status: event.status as FutureEvent["status"],
+    status: publicStatus,
     verifiedOutcome: event.verifiedOutcome === "yes" || event.verifiedOutcome === "no" ? event.verifiedOutcome : undefined,
     outcomeSummary: event.outcomeSummary ?? undefined,
     invalidReason: event.invalidReason ?? undefined,
-    samplePrediction,
     reasonsYes: recentReasonsYes.length > 0 ? recentReasonsYes.slice(0, 3) : storedReasonsYes,
     reasonsNo: recentReasonsNo.length > 0 ? recentReasonsNo.slice(0, 3) : storedReasonsNo
   };
 }
 
-function toMockPrediction(prediction: Awaited<ReturnType<typeof prisma.prediction.findMany>>[number]): MockPrediction {
+function toUserPredictionRecord(prediction: Awaited<ReturnType<typeof prisma.prediction.findMany>>[number]): UserPredictionRecord {
   return {
     id: prediction.id,
     userId: prediction.userId,
@@ -116,6 +120,39 @@ function toMockPrediction(prediction: Awaited<ReturnType<typeof prisma.predictio
     communityProbabilityAtSubmission: prediction.communityProbabilityAtSubmission,
     submittedAt: formatDate(prediction.submittedAt),
     reason: prediction.reason
+  };
+}
+
+async function getCurrentUserConfidenceState(userId: string, now = new Date()) {
+  const dayBounds = getChinaDayBounds(now);
+  const [currentUser, usage] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { dailyConfidencePoints: true }
+    }),
+    prisma.confidencePointRecord.aggregate({
+      where: {
+        userId,
+        amount: { lt: 0 },
+        createdAt: {
+          gte: dayBounds.start,
+          lt: dayBounds.end
+        }
+      },
+      _sum: { amount: true }
+    })
+  ]);
+
+  if (!currentUser) {
+    return emptyConfidenceState;
+  }
+
+  return {
+    dailyConfidencePoints: currentUser.dailyConfidencePoints,
+    remainingConfidencePoints: getRemainingConfidencePoints(
+      currentUser.dailyConfidencePoints,
+      usage._sum.amount ?? 0
+    )
   };
 }
 
@@ -146,10 +183,10 @@ const myPredictionGroupMeta: Array<Omit<MyPredictionGroup, "items">> = [
   }
 ];
 
-async function getCurrentUserPredictionRecords() {
+async function getCurrentUserPredictionRecords(userId: string) {
   return prisma.prediction.findMany({
     where: {
-      userId: CURRENT_USER_ID,
+      userId,
       event: { is: publicEventWhere }
     },
     include: { event: true },
@@ -173,8 +210,9 @@ function getMyPredictionResult(prediction: CurrentUserPredictionRecord): {
   resultTone: MyPredictionItem["resultTone"];
 } {
   const { event } = prediction;
+  const publicStatus = getPublicEventStatus(event.status as EventStatus, event.closesAt);
 
-  if (event.status === "invalid") {
+  if (publicStatus === "invalid") {
     return {
       groupKey: "invalid",
       resultLabel: "事件无效",
@@ -182,7 +220,7 @@ function getMyPredictionResult(prediction: CurrentUserPredictionRecord): {
     };
   }
 
-  if (event.status === "resolved") {
+  if (publicStatus === "resolved") {
     const verifiedOutcome = getVerifiedOutcome(event.verifiedOutcome);
     if (!verifiedOutcome) {
       return {
@@ -200,7 +238,7 @@ function getMyPredictionResult(prediction: CurrentUserPredictionRecord): {
     };
   }
 
-  if (event.status === "closed") {
+  if (publicStatus === "closed") {
     return {
       groupKey: "waiting",
       resultLabel: "等待验证",
@@ -227,6 +265,7 @@ function toMyPredictionItem(prediction: CurrentUserPredictionRecord): {
     })
   );
   const result = getMyPredictionResult(prediction);
+  const publicStatus = getPublicEventStatus(event.status as EventStatus, event.closesAt);
 
   return {
     groupKey: result.groupKey,
@@ -235,7 +274,7 @@ function toMyPredictionItem(prediction: CurrentUserPredictionRecord): {
       eventId: prediction.eventId,
       title: event.title,
       categoryLabel: event.categoryLabel,
-      status: event.status as MyPredictionItem["status"],
+      status: publicStatus,
       choice: prediction.choice === "no" ? "no" : "yes",
       confidence: prediction.confidencePoints,
       reason: prediction.reason,
@@ -254,8 +293,8 @@ function toMyPredictionItem(prediction: CurrentUserPredictionRecord): {
   };
 }
 
-export async function getCurrentUserPredictionGroups(): Promise<MyPredictionGroup[]> {
-  const predictions = await getCurrentUserPredictionRecords();
+export async function getCurrentUserPredictionGroups(userId: string): Promise<MyPredictionGroup[]> {
+  const predictions = await getCurrentUserPredictionRecords(userId);
   const groupedItems = new Map<MyPredictionGroupKey, MyPredictionItem[]>(
     myPredictionGroupMeta.map((group) => [group.key, []])
   );
@@ -271,8 +310,9 @@ export async function getCurrentUserPredictionGroups(): Promise<MyPredictionGrou
   }));
 }
 
-export async function getInitialProblyState() {
-  const [events, predictions] = await Promise.all([
+export async function getInitialProblyState(currentUser: SessionUser | null) {
+  const currentUserId = currentUser?.id;
+  const [events, predictions, confidenceState] = await Promise.all([
     prisma.futureEvent.findMany({
       where: publicEventWhere,
       orderBy: [{ status: "asc" }, { participantCount: "desc" }],
@@ -283,16 +323,30 @@ export async function getInitialProblyState() {
         }
       }
     }),
-    prisma.prediction.findMany({
-      where: { userId: CURRENT_USER_ID },
-      orderBy: { submittedAt: "desc" }
-    })
+    currentUserId
+      ? prisma.prediction.findMany({
+          where: { userId: currentUserId },
+          orderBy: { submittedAt: "desc" }
+        })
+      : Promise.resolve([]),
+    currentUserId
+      ? getCurrentUserConfidenceState(currentUserId)
+      : Promise.resolve(emptyConfidenceState)
   ]);
 
+  const predictionByEventId = new Map(
+    predictions.map((prediction) => [prediction.eventId, toSnapshot(prediction)])
+  );
+
   return {
-    currentUserId: CURRENT_USER_ID,
-    events: events.map(toFutureEvent),
-    predictions: predictions.map(toMockPrediction)
+    currentUser,
+    currentUserId: currentUserId ?? "",
+    ...confidenceState,
+    events: events.map((event) => ({
+      ...toFutureEvent(event),
+      samplePrediction: predictionByEventId.get(event.id)
+    })),
+    predictions: predictions.map(toUserPredictionRecord)
   };
 }
 
@@ -328,11 +382,11 @@ export async function getEventById(eventId: string) {
   return event ? toFutureEvent(event) : null;
 }
 
-export async function getCurrentUserPredictions() {
+export async function getCurrentUserPredictions(userId: string) {
   const predictions = await prisma.prediction.findMany({
-    where: { userId: CURRENT_USER_ID },
+    where: { userId },
     orderBy: { submittedAt: "desc" }
   });
 
-  return predictions.map(toMockPrediction);
+  return predictions.map(toUserPredictionRecord);
 }

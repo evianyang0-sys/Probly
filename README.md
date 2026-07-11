@@ -42,6 +42,9 @@ Probly 的核心闭环：
 - Server Actions：处理预测提交和管理员事件生命周期操作。
 - 内部预测能力评分：事件验证后更新用户表现。
 - App Router 的 error / not-found 状态页。
+- 真实账户登录：用户名、密码哈希、数据库会话与 `user/admin` 两级权限。
+- 邀请码注册：持有服务器邀请码的用户可以创建普通账号并自动登录。
+- 每日信心点数：按中国自然日读取数据库流水，展示剩余额度并限制预测输入上限。
 
 ## 技术栈
 
@@ -52,6 +55,8 @@ Probly 的核心闭环：
 - SQLite 本地开发
 
 ## 本地运行
+
+请使用 Node.js 24。项目提供了 `.nvmrc`，使用 nvm 时可先运行 `nvm use`。
 
 安装依赖：
 
@@ -65,11 +70,42 @@ npm.cmd install
 Copy-Item .env.example .env
 ```
 
+如需重建本地示例数据库，可以在 `.env` 中设置两个可选的本地测试密码：
+
+```text
+PROBLY_SEED_ADMIN_PASSWORD=至少 12 位的本地管理员密码
+PROBLY_SEED_MEMBER_PASSWORD=至少 12 位的本地普通用户密码
+```
+
+如需开放邀请码注册，在 `.env` 中设置至少 16 位的随机邀请码：
+
+```text
+PROBLY_REGISTRATION_INVITE_CODE=仅通过私下渠道发送的邀请码
+```
+
+该邀请码当前是可轮换的共享码。泄露后需要立即更换并重启服务。
+
 初始化并写入示例数据：
 
 ```powershell
 npm.cmd run db:reset
 ```
+
+升级已有数据库时不要执行 `db:reset`，改为运行无损迁移：
+
+```powershell
+npm.cmd run db:migrate
+```
+
+为已有用户设置密码和角色：
+
+```powershell
+$env:PROBLY_ACCOUNT_PASSWORD="至少 12 位的新密码"
+npm.cmd run user:set-password -- --handle nova-insight --role admin
+Remove-Item Env:PROBLY_ACCOUNT_PASSWORD
+```
+
+密码只会以 `scrypt` 哈希写入数据库，修改密码会同时注销该用户的旧会话。
 
 启动开发服务：
 
@@ -83,9 +119,18 @@ npm.cmd run dev
 http://localhost:3000
 ```
 
+生产环境默认只通过 HTTPS 发送登录 Cookie。如果个人测试阶段只能通过公网 IP 的 HTTP 访问，可以在服务器的 `/etc/probly/probly.env` 中临时设置：
+
+```text
+PROBLY_SESSION_COOKIE_SECURE=false
+```
+
+这会让登录 Cookie 通过明文 HTTP 传输，只适合短期个人测试。启用 HTTPS 后必须改回 `true` 并重启服务。
+
 ## 常用命令
 
 ```powershell
+npm.cmd run test
 npm.cmd run lint
 npm.cmd run build
 npm.cmd run db:reset
@@ -99,11 +144,14 @@ npm.cmd run db:studio
 - `/`
 - `/events`
 - `/events/[id]`
+- `/login`
+- `/register`
 - `/me/predictions`
 - `/leaderboard`
 - `/users/[id]`
 - `/about`
 - `/admin/events`
+- `/admin/users`
 
 ## 数据里记录什么
 
@@ -114,6 +162,7 @@ npm.cmd run db:studio
 - 用户预测：Yes / No、信心点数、预测理由、提交时社区概率。
 - 社区概率快照。
 - 信心点数使用记录，方便本地审计和后续扩展。
+- 用户角色、密码哈希和可失效的数据库会话。
 
 ## V1 检查清单
 
@@ -121,6 +170,7 @@ npm.cmd run db:studio
 
 ```powershell
 npm.cmd run db:reset
+npm.cmd run test
 npm.cmd run lint
 npm.cmd run build
 ```
@@ -136,11 +186,15 @@ npm.cmd run build
 
 ## 当前限制
 
-- 还没有真实登录系统，目前使用固定本地用户。
-- 管理后台还没有完整权限系统。
-- SQLite 只用于本地开发，后续可以切到 PostgreSQL。
+- 当前采用共享邀请码注册，尚未实现一次性邀请码、找回密码、短信或第三方登录。
+- 普通 `user` 参与预测，`admin` 独占事件创建、编辑、截止、验证和账号邀请权限。
+- 生产环境登录 Cookie 默认只通过 HTTPS 发送；纯 HTTP 个人测试需要显式关闭 Secure 属性，并承担明文传输风险。
+- 登录接口尚未增加 IP 级失败限流，正式开放公网前必须补齐。
+- SQLite 当前用于 MVP 单实例运行，后续多用户或多节点部署时可以切到 PostgreSQL。
 - 事件验证由管理员手动录入。
 - 预测能力评分只展示结果层信息，不公开完整公式。保持一点神秘感，但不是玄学。
+
+任何后续版本都必须同时满足：无钱、无兑付、无交易、无充值。信心点数只能免费获得并用于表达判断强度，预测正确只影响记录、能力、排名或徽章。
 
 ## 一句话
 

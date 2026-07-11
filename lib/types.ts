@@ -8,6 +8,15 @@ export type CategoryKey =
   | "weather";
 
 export type PredictionChoice = "yes" | "no";
+export type UserRole = "user" | "admin";
+
+export type SessionUser = {
+  id: string;
+  name: string;
+  handle: string;
+  avatarUrl: string;
+  role: UserRole;
+};
 
 export type EventStatus = "draft" | "active" | "closed" | "resolved" | "invalid";
 
@@ -20,7 +29,7 @@ export type PredictionSnapshot = {
   submittedAt: string;
 };
 
-export type MockPrediction = PredictionSnapshot & {
+export type UserPredictionRecord = PredictionSnapshot & {
   id: string;
   userId: string;
   eventId: string;
@@ -160,4 +169,3 @@ export type ProfilePrediction = {
   signalLabel: string;
   signalDetail: string;
 };
-

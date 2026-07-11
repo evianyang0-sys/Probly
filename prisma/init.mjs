@@ -1,28 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
+import { getDatabasePath } from "./database-path.mjs";
 
-function readDatabaseUrl() {
-  const envPath = path.join(process.cwd(), ".env");
-  if (!existsSync(envPath)) {
-    return "file:./prisma/dev.db";
-  }
-
-  const match = readFileSync(envPath, "utf8").match(/^DATABASE_URL\s*=\s*["']?([^"'\r\n]+)["']?/m);
-  return match?.[1] ?? "file:./prisma/dev.db";
-}
-
-function resolveSqlitePath(databaseUrl) {
-  if (!databaseUrl.startsWith("file:")) {
-    throw new Error("Probly local Core currently expects a SQLite file: DATABASE_URL.");
-  }
-
-  const filePath = databaseUrl.slice("file:".length);
-  return path.isAbsolute(filePath) ? filePath : path.resolve(process.cwd(), filePath);
-}
-
-const databasePath = resolveSqlitePath(readDatabaseUrl());
+const databasePath = getDatabasePath();
 mkdirSync(path.dirname(databasePath), { recursive: true });
 
 if (existsSync(databasePath)) {

@@ -8,3 +8,4 @@ out/
 /lib/generated/prisma
 /prisma/*.db
 /prisma/*.db-journal
+*.tsbuildinfo

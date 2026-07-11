@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { EventCard } from "@/components/event/event-card";
 import { CategoryChips } from "@/components/event/category-chips";
-import { useMockProbly } from "@/components/state/mock-probly-provider";
+import { useProblyState } from "@/components/state/probly-state-provider";
 import type { CategoryKey, EventStatus } from "@/lib/types";
 
 const statusOptions: Array<{ value: "all" | EventStatus; label: string }> = [
@@ -20,7 +20,7 @@ const sortOptions: Array<{ value: "hot" | "deadline"; label: string }> = [
 ];
 
 export function EventBrowser({ compact }: { compact: boolean }) {
-  const { events: allEvents } = useMockProbly();
+  const { events: allEvents } = useProblyState();
   const [selectedCategory, setSelectedCategory] = useState<"all" | CategoryKey>("all");
   const [selectedStatus, setSelectedStatus] = useState<"all" | EventStatus>("all");
   const [sortKey, setSortKey] = useState<"hot" | "deadline">("hot");

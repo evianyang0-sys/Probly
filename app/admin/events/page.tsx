@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { UsersRound } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { AdminEventForm } from "@/components/admin/admin-event-form";
+import { requireAdminUser } from "@/lib/user-auth";
 import { refreshAllUserScoresAction } from "@/lib/admin-score-actions";
 import { getEventStatusLabel } from "@/lib/event-status";
 import { getAdminEventPageData } from "@/lib/admin-events";
@@ -43,6 +45,8 @@ function getScoreNotice(scoreRefresh?: string) {
 }
 
 export default async function AdminEventsPage({ searchParams }: AdminEventsPageProps) {
+  await requireAdminUser();
+
   const [{ event: selectedEventId, saved, error, scoreRefresh }, { events, categories }] = await Promise.all([
     searchParams,
     getAdminEventPageData()
@@ -64,6 +68,10 @@ export default async function AdminEventsPage({ searchParams }: AdminEventsPageP
           <h1>维护清晰、可验证的未来事件。</h1>
           <p>每一条事件都需要明确的截止时间、结算规则与结算来源。</p>
         </div>
+        <Link className="admin-secondary-action" href="/admin/users">
+          <UsersRound size={15} />
+          账号管理
+        </Link>
       </section>
       <section className="admin-layout">
         <div className="admin-table-card surface-card">

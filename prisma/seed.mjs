@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { hashUserPassword } from "../lib/user-auth-token.ts";
 
 const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./prisma/dev.db" });
 const prisma = new PrismaClient({ adapter });
@@ -17,8 +18,8 @@ const categories = [
 ];
 
 const users = [
-  { id: currentUserId, name: "Nova Insight", handle: "nova-insight", avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=128&q=80", abilityRating: 96.4, forecastQualityScore: 96.4, reputationScore: 92 },
-  { id: "sage-mind", name: "Sage Mind", handle: "sage-mind", avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=128&q=80", abilityRating: 93.1, forecastQualityScore: 93.1, reputationScore: 89 },
+  { id: currentUserId, name: "Nova Insight", handle: "nova-insight", role: "admin", avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=128&q=80", abilityRating: 96.4, forecastQualityScore: 96.4, reputationScore: 92 },
+  { id: "sage-mind", name: "Sage Mind", handle: "sage-mind", role: "user", avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=128&q=80", abilityRating: 93.1, forecastQualityScore: 93.1, reputationScore: 89 },
   { id: "quantum-pioneer", name: "Quantum Pioneer", handle: "quantum-pioneer", avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=128&q=80", abilityRating: 90.2, forecastQualityScore: 90.2, reputationScore: 86 },
   { id: "clarity", name: "Clarity", handle: "clarity", avatarUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=128&q=80", abilityRating: 88.7, forecastQualityScore: 88.7, reputationScore: 83 },
   { id: "athenae", name: "Athenae", handle: "athenae", avatarUrl: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=128&q=80", abilityRating: 87.5, forecastQualityScore: 87.5, reputationScore: 80 }
@@ -240,6 +241,8 @@ function getCommunityProbability(event) {
 }
 
 async function main() {
+  await prisma.userSession.deleteMany();
+  await prisma.userCredential.deleteMany();
   await prisma.confidencePointRecord.deleteMany();
   await prisma.eventProbabilitySnapshot.deleteMany();
   await prisma.prediction.deleteMany();
@@ -253,6 +256,21 @@ async function main() {
 
   for (const user of users) {
     await prisma.user.create({ data: user });
+  }
+
+  const localCredentials = [
+    { userId: currentUserId, password: process.env.PROBLY_SEED_ADMIN_PASSWORD },
+    { userId: "sage-mind", password: process.env.PROBLY_SEED_MEMBER_PASSWORD }
+  ];
+  for (const credential of localCredentials) {
+    if (credential.password) {
+      await prisma.userCredential.create({
+        data: {
+          userId: credential.userId,
+          passwordHash: await hashUserPassword(credential.password)
+        }
+      });
+    }
   }
 
   for (const event of events) {

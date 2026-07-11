@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { MockProblyProvider } from "@/components/state/mock-probly-provider";
+import { ProblyStateProvider } from "@/components/state/probly-state-provider";
 import { getInitialProblyState } from "@/lib/probly-data";
+import { getCurrentUser } from "@/lib/user-auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,11 +15,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
-  const initialState = await getInitialProblyState();
+  const currentUser = await getCurrentUser();
+  const initialState = await getInitialProblyState(currentUser);
 
   return (
     <html lang="zh-CN">
-      <body><MockProblyProvider initialState={initialState}>{children}</MockProblyProvider></body>
+      <body>
+        <ProblyStateProvider initialState={initialState}>
+          {children}
+        </ProblyStateProvider>
+      </body>
     </html>
   );
 }

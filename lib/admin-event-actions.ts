@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { requireAdminUser } from "@/lib/user-auth";
+import { getEventTransitionError, isEventDefinitionLocked } from "@/lib/event-lifecycle";
 import { prisma } from "@/lib/prisma";
-import { CURRENT_USER_ID } from "@/lib/current-user";
 import { recalculateUserScoresForEvent } from "@/lib/forecast-score-persistence";
 import type { CategoryKey, EventStatus, VerifiedOutcome } from "@/lib/types";
 
@@ -124,6 +125,8 @@ function revalidateEventPaths(eventId: string) {
 }
 
 export async function saveAdminEventAction(formData: FormData) {
+  const adminUser = await requireAdminUser();
+
   const requestedEventId = getString(formData, "eventId");
   const eventId = requestedEventId || undefined;
   const status = getStatus(formData, eventId);
@@ -151,42 +154,60 @@ export async function saveAdminEventAction(formData: FormData) {
     redirectToAdmin({ eventId, error: "无效事件需要填写无效原因" });
   }
 
-  const [category, existingEvent] = await Promise.all([
-    prisma.category.findUnique({ where: { key: categoryKey } }),
-    eventId ? prisma.futureEvent.findUnique({ where: { id: eventId } }) : Promise.resolve(null)
-  ]);
-
-  if (!category) {
-    redirectToAdmin({ eventId, error: "事件分类不存在" });
-  }
+  const existingEvent = eventId ? await prisma.futureEvent.findUnique({ where: { id: eventId } }) : null;
   if (eventId && !existingEvent) {
     redirectToAdmin({ error: "没有找到要编辑的事件" });
   }
 
+  const currentStatus = existingEvent?.status;
+  if (currentStatus && !validStatuses.has(currentStatus as EventStatus)) {
+    redirectToAdmin({ eventId, error: "当前事件阶段不正确" });
+  }
+
+  const transitionError = getEventTransitionError((currentStatus as EventStatus | undefined) ?? null, status);
+  if (transitionError) {
+    redirectToAdmin({ eventId, error: transitionError });
+  }
+
+  const definitionLocked = existingEvent
+    ? isEventDefinitionLocked(existingEvent.status as EventStatus)
+    : false;
+  const nextCategoryKey = definitionLocked ? existingEvent!.categoryKey as CategoryKey : categoryKey;
+  const nextClosesAt = definitionLocked ? existingEvent!.closesAt : closesAt;
+  const category = await prisma.category.findUnique({ where: { key: nextCategoryKey } });
+
+  if (!category) {
+    redirectToAdmin({ eventId, error: "事件分类不存在" });
+  }
+  if (status === "resolved" && nextClosesAt > new Date()) {
+    redirectToAdmin({ eventId, error: "事件截止后才能录入验证结果" });
+  }
+
   const nextEventId = eventId ?? createEventId(title);
   const verifiedOutcome = status === "resolved" ? getVerifiedOutcome(formData, eventId) : null;
-  const shouldPreserveResolutionFields = Boolean(existingEvent) && status !== "draft" && status !== "active";
-  const image = defaultImages[categoryKey];
+  const image = defaultImages[nextCategoryKey];
 
   await prisma.$transaction(async (tx) => {
     if (existingEvent) {
       await tx.futureEvent.update({
         where: { id: nextEventId },
         data: {
-          title,
-          description,
-          categoryKey,
+          title: definitionLocked ? existingEvent.title : title,
+          description: definitionLocked ? existingEvent.description : description,
+          categoryKey: nextCategoryKey,
           categoryLabel: category.label,
           status,
-          startsAt,
-          closesAt,
-          expectedResolutionAt,
-          resolutionRule: shouldPreserveResolutionFields ? existingEvent.resolutionRule : resolutionRule,
-          resolutionSource: shouldPreserveResolutionFields ? existingEvent.resolutionSource : resolutionSource,
+          startsAt: definitionLocked ? existingEvent.startsAt : startsAt,
+          closesAt: nextClosesAt,
+          expectedResolutionAt: definitionLocked ? existingEvent.expectedResolutionAt : expectedResolutionAt,
+          resolutionRule: definitionLocked ? existingEvent.resolutionRule : resolutionRule,
+          resolutionSource: definitionLocked ? existingEvent.resolutionSource : resolutionSource,
           verifiedOutcome,
           outcomeSummary: status === "resolved" ? outcomeSummary : null,
           invalidReason: status === "invalid" ? invalidReason : null,
-          resolvedAt: status === "resolved" || status === "invalid" ? new Date() : null
+          resolvedAt: status === "resolved" || status === "invalid" ? existingEvent.resolvedAt ?? new Date() : null,
+          imageUrl: definitionLocked ? existingEvent.imageUrl : image.imageUrl,
+          imageAlt: definitionLocked ? existingEvent.imageAlt : image.imageAlt
         }
       });
     } else {
@@ -195,7 +216,7 @@ export async function saveAdminEventAction(formData: FormData) {
           id: nextEventId,
           title,
           description,
-          categoryKey,
+          categoryKey: nextCategoryKey,
           categoryLabel: category.label,
           status,
           startsAt,
@@ -215,7 +236,7 @@ export async function saveAdminEventAction(formData: FormData) {
           imageAlt: image.imageAlt,
           reasonsYesJson: JSON.stringify([]),
           reasonsNoJson: JSON.stringify([]),
-          createdByUserId: CURRENT_USER_ID
+          createdByUserId: adminUser.id
         }
       });
     }
