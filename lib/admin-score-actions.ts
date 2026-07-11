@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdminUser } from "@/lib/user-auth";
 import { recalculateAllUserScores } from "@/lib/forecast-score-persistence";
 
 export async function refreshAllUserScoresAction() {
+  await requireAdminUser();
+
   const updatedUsers = await recalculateAllUserScores();
 
   revalidatePath("/leaderboard");

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, CircleCheckBig, CircleX, FileSearch, TriangleAlert, UsersRound } from "lucide-react";
 import { PredictionPanel } from "@/components/event/prediction-panel";
-import { useMockProbly } from "@/components/state/mock-probly-provider";
+import { useProblyState } from "@/components/state/probly-state-provider";
 import { ProbabilityBar, ProbabilityRing, TrendLine } from "@/components/ui/probability-visuals";
 import { formatProbability, getCommunityProbability } from "@/lib/community-probability";
 import { getEventStatusLabel } from "@/lib/event-status";
@@ -143,7 +143,7 @@ function EventLifecyclePanel({ event }: { event: FutureEvent }) {
 }
 
 export function EventDetail({ eventId }: { eventId: string }) {
-  const { events } = useMockProbly();
+  const { events } = useProblyState();
   const event = events.find((item) => item.id === eventId);
 
   if (!event) {
@@ -269,9 +269,8 @@ export function EventDetail({ eventId }: { eventId: string }) {
           </section>
         </article>
 
-        {event.status === "active" ? <PredictionPanel event={event} /> : <EventLifecyclePanel event={event} />}
+        {event.status === "active" ? <PredictionPanel event={event} key={event.id} /> : <EventLifecyclePanel event={event} />}
       </div>
     </div>
   );
 }
-

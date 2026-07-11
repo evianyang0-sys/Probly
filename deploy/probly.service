@@ -1,0 +1,24 @@
+[Unit]
+Description=Probly Next.js application
+After=network.target
+
+[Service]
+Type=simple
+User=probly
+Group=probly
+WorkingDirectory=/opt/probly/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/probly/probly.env
+ExecStart=/opt/probly/runtime/bin/node /opt/probly/current/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -4,6 +4,11 @@ import Link from "next/link";
 import { CheckCircle2, ChevronDown, Lightbulb, PencilLine, Plus } from "lucide-react";
 import { useState } from "react";
 import { saveAdminEventAction } from "@/lib/admin-event-actions";
+import {
+  canSelectEventStatus,
+  isEventDefinitionLocked,
+  isTerminalEventStatus
+} from "@/lib/event-lifecycle";
 import type { AdminCategoryOption, AdminEventRecord } from "@/lib/admin-events";
 import type { EventStatus, VerifiedOutcome } from "@/lib/types";
 
@@ -33,7 +38,10 @@ const createDefaults = {
   resolutionSource: "官方公告、公开数据页面或权威机构发布信息"
 };
 
-function getSubmitLabel(status: EventStatus, isEditing: boolean) {
+function getSubmitLabel(status: EventStatus, isEditing: boolean, isLocked: boolean) {
+  if (isLocked) {
+    return "事件已锁定";
+  }
   if (isEditing) {
     return status === "resolved" ? "保存验证结果" : status === "invalid" ? "保存无效原因" : "保存事件";
   }
@@ -44,9 +52,9 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
   const [status, setStatus] = useState<EventStatus>(selectedEvent?.status ?? "draft");
   const [outcome, setOutcome] = useState<VerifiedOutcome>(selectedEvent?.verifiedOutcome ?? "yes");
   const isEditing = Boolean(selectedEvent);
-  const resolutionFieldsLocked = Boolean(
-    selectedEvent && ["closed", "resolved", "invalid"].includes(selectedEvent.status)
-  );
+  const currentStatus = selectedEvent?.status ?? null;
+  const definitionLocked = currentStatus ? isEventDefinitionLocked(currentStatus) : false;
+  const terminalLocked = currentStatus ? isTerminalEventStatus(currentStatus) : false;
 
   return (
     <form action={saveAdminEventAction} className="admin-form surface-card">
@@ -80,6 +88,7 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
           {managementStages.map((stage) => (
             <button
               className={status === stage.value ? "stage-option stage-selected" : "stage-option"}
+              disabled={terminalLocked || !canSelectEventStatus(currentStatus, stage.value)}
               key={stage.value}
               onClick={() => setStatus(stage.value)}
               type="button"
@@ -97,13 +106,15 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
           defaultValue={selectedEvent?.title ?? ""}
           name="title"
           placeholder="例如：苹果会在年内发布折叠屏 iPhone 吗？"
+          readOnly={definitionLocked}
           required
         />
       </label>
       <label>
         事件分类 <b>*</b>
+        {definitionLocked ? <input name="categoryKey" type="hidden" value={selectedEvent?.categoryKey} /> : null}
         <span className="select-wrap">
-          <select defaultValue={selectedEvent?.categoryKey ?? "technology"} name="categoryKey" required>
+          <select defaultValue={selectedEvent?.categoryKey ?? "technology"} disabled={definitionLocked} name="categoryKey" required>
             {categories.map((category) => <option key={category.key} value={category.key}>{category.label}</option>)}
           </select>
           <ChevronDown size={16} />
@@ -112,15 +123,15 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
       <div className="form-three-columns">
         <label>
           开始日期 <b>*</b>
-          <input defaultValue={selectedEvent?.startDate ?? createDefaults.startDate} name="startDate" required type="date" />
+          <input defaultValue={selectedEvent?.startDate ?? createDefaults.startDate} name="startDate" readOnly={definitionLocked} required type="date" />
         </label>
         <label>
           截止日期 <b>*</b>
-          <input defaultValue={selectedEvent?.closeDate ?? createDefaults.closeDate} name="closeDate" required type="date" />
+          <input defaultValue={selectedEvent?.closeDate ?? createDefaults.closeDate} name="closeDate" readOnly={definitionLocked} required type="date" />
         </label>
         <label>
           预计验证 <b>*</b>
-          <input defaultValue={selectedEvent?.resolutionDate ?? createDefaults.resolutionDate} name="resolutionDate" required type="date" />
+          <input defaultValue={selectedEvent?.resolutionDate ?? createDefaults.resolutionDate} name="resolutionDate" readOnly={definitionLocked} required type="date" />
         </label>
       </div>
       <label>
@@ -128,6 +139,7 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
         <textarea
           defaultValue={selectedEvent?.description ?? createDefaults.description}
           name="description"
+          readOnly={definitionLocked}
           required
           rows={3}
         />
@@ -135,10 +147,10 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
       <label>
         结算规则 <b>*</b>
         <textarea
-          aria-readonly={resolutionFieldsLocked}
+          aria-readonly={definitionLocked}
           defaultValue={selectedEvent?.resolutionRule ?? createDefaults.resolutionRule}
           name="resolutionRule"
-          readOnly={resolutionFieldsLocked}
+          readOnly={definitionLocked}
           required
           rows={3}
         />
@@ -146,10 +158,10 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
       <label>
         结算来源 <b>*</b>
         <input
-          aria-readonly={resolutionFieldsLocked}
+          aria-readonly={definitionLocked}
           defaultValue={selectedEvent?.resolutionSource ?? createDefaults.resolutionSource}
           name="resolutionSource"
-          readOnly={resolutionFieldsLocked}
+          readOnly={definitionLocked}
           required
         />
       </label>
@@ -158,7 +170,7 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
           <label>
             最终结果 <b>*</b>
             <span className="select-wrap">
-              <select name="verifiedOutcome" onChange={(event) => setOutcome(event.target.value as VerifiedOutcome)} value={outcome}>
+              <select disabled={terminalLocked} name="verifiedOutcome" onChange={(event) => setOutcome(event.target.value as VerifiedOutcome)} value={outcome}>
                 <option value="yes">Yes</option>
                 <option value="no">No</option>
               </select>
@@ -170,6 +182,7 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
             <textarea
               defaultValue={selectedEvent?.outcomeSummary || "根据结算来源，最终可验证结果为 Yes / No。"}
               name="outcomeSummary"
+              readOnly={terminalLocked}
               required
               rows={3}
             />
@@ -182,6 +195,7 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
           <textarea
             defaultValue={selectedEvent?.invalidReason || "结算来源失效，或题目定义出现重大歧义，导致无法可靠验证。"}
             name="invalidReason"
+            readOnly={terminalLocked}
             required
             rows={3}
           />
@@ -192,8 +206,8 @@ export function AdminEventForm({ categories, selectedEvent, notice }: AdminEvent
         <label><input checked={status === "active"} readOnly type="checkbox" /> 允许新预测</label>
         <label><input checked={status === "closed"} readOnly type="checkbox" /> 等待验证</label>
       </div>
-      <button className="primary-action admin-submit" type="submit">
-        {getSubmitLabel(status, isEditing)}
+      <button className="primary-action admin-submit" disabled={terminalLocked} type="submit">
+        {getSubmitLabel(status, isEditing, terminalLocked)}
       </button>
       <div className="admin-tip">
         <Lightbulb size={17} />

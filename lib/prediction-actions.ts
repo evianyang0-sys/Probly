@@ -3,8 +3,14 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { CURRENT_USER_ID } from "@/lib/current-user";
+import { getCurrentUser } from "@/lib/user-auth";
 import { calculateCommunityProbability } from "@/lib/community-probability";
+import {
+  canAcceptPrediction,
+  getChinaDayBounds,
+  getRemainingConfidencePoints,
+  validatePredictionInput
+} from "@/lib/prediction-rules";
 import type { PredictionChoice } from "@/lib/types";
 
 type SubmitPredictionInput = {
@@ -31,48 +37,90 @@ function parseTrend(value: string) {
 }
 
 export async function submitPredictionAction(input: SubmitPredictionInput) {
-  const confidence = Math.max(1, Math.min(100, Math.round(input.confidence)));
-  const choice = input.choice === "no" ? "no" : "yes";
-  const reason = input.reason.trim();
-
-  const existingPrediction = await prisma.prediction.findUnique({
-    where: {
-      userId_eventId: {
-        userId: CURRENT_USER_ID,
-        eventId: input.eventId
-      }
-    }
-  });
-
-  if (existingPrediction) {
-    return { ok: false as const, reason: "already_submitted" as const };
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { ok: false as const, reason: "unauthenticated" as const };
   }
 
-  const event = await prisma.futureEvent.findUnique({
-    where: { id: input.eventId }
-  });
-
-  if (!event || event.status !== "active") {
-    return { ok: false as const, reason: "event_not_active" as const };
+  const validation = validatePredictionInput(input);
+  if (!validation.ok) {
+    return { ok: false as const, reason: "invalid_submission" as const };
   }
 
-  const summary = calculateCommunityProbability({
-    yesConfidencePoints: event.yesConfidencePoints,
-    noConfidencePoints: event.noConfidencePoints,
-    choice,
-    confidence
-  });
-  const nextParticipantCount = event.participantCount + 1;
-  const predictionId = `prediction-${CURRENT_USER_ID}-${input.eventId}`;
+  const { eventId, choice, confidence, reason } = validation.value;
+  const userId = currentUser.id;
   const submittedAt = new Date();
+  const dayBounds = getChinaDayBounds(submittedAt);
+  const predictionId = `prediction-${userId}-${eventId}`;
 
   try {
-    await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      const [existingPrediction, event] = await Promise.all([
+        tx.prediction.findUnique({
+          where: {
+            userId_eventId: {
+              userId,
+              eventId
+            }
+          }
+        }),
+        tx.futureEvent.findUnique({ where: { id: eventId } })
+      ]);
+
+      if (existingPrediction) {
+        return { ok: false as const, reason: "already_submitted" as const };
+      }
+      if (!event || !canAcceptPrediction(event.status, event.closesAt, submittedAt)) {
+        return { ok: false as const, reason: "event_not_active" as const };
+      }
+
+      const [databaseUser, confidencePointUsage] = await Promise.all([
+        tx.user.findUnique({
+          where: { id: userId },
+          select: { dailyConfidencePoints: true }
+        }),
+        tx.confidencePointRecord.aggregate({
+          where: {
+            userId,
+            amount: { lt: 0 },
+            createdAt: {
+              gte: dayBounds.start,
+              lt: dayBounds.end
+            }
+          },
+          _sum: { amount: true }
+        })
+      ]);
+
+      if (!databaseUser) {
+        return { ok: false as const, reason: "user_not_found" as const };
+      }
+
+      const remainingConfidencePoints = getRemainingConfidencePoints(
+        databaseUser.dailyConfidencePoints,
+        confidencePointUsage._sum.amount ?? 0
+      );
+      if (remainingConfidencePoints < confidence) {
+        return {
+          ok: false as const,
+          reason: "insufficient_confidence_points" as const,
+          remainingConfidencePoints
+        };
+      }
+
+      const summary = calculateCommunityProbability({
+        yesConfidencePoints: event.yesConfidencePoints,
+        noConfidencePoints: event.noConfidencePoints,
+        choice,
+        confidence
+      });
+      const nextParticipantCount = event.participantCount + 1;
+
       await tx.prediction.create({
         data: {
           id: predictionId,
-          userId: CURRENT_USER_ID,
-          eventId: input.eventId,
+          userId,
+          eventId,
           choice,
           confidencePoints: confidence,
           reason,
@@ -82,7 +130,7 @@ export async function submitPredictionAction(input: SubmitPredictionInput) {
       });
 
       await tx.futureEvent.update({
-        where: { id: input.eventId },
+        where: { id: eventId },
         data: {
           yesConfidencePoints: summary.yesConfidencePoints,
           noConfidencePoints: summary.noConfidencePoints,
@@ -93,7 +141,7 @@ export async function submitPredictionAction(input: SubmitPredictionInput) {
 
       await tx.eventProbabilitySnapshot.create({
         data: {
-          eventId: input.eventId,
+          eventId,
           yesProbability: summary.after,
           noProbability: 100 - summary.after,
           yesConfidencePoints: summary.yesConfidencePoints,
@@ -104,39 +152,51 @@ export async function submitPredictionAction(input: SubmitPredictionInput) {
 
       await tx.confidencePointRecord.create({
         data: {
-          userId: CURRENT_USER_ID,
-          eventId: input.eventId,
+          userId,
+          eventId,
           predictionId,
           amount: -confidence,
           reason: "prediction_submission"
         }
       });
+
+      return {
+        ok: true as const,
+        summary,
+        participantCount: nextParticipantCount,
+        remainingConfidencePoints: remainingConfidencePoints - confidence
+      };
     });
+
+    if (!result.ok) {
+      return result;
+    }
+
+    revalidatePath("/");
+    revalidatePath("/events");
+    revalidatePath(`/events/${eventId}`);
+    revalidatePath("/me/predictions");
+
+    return {
+      ok: true as const,
+      prediction: {
+        id: predictionId,
+        userId,
+        eventId,
+        choice,
+        confidence,
+        reason,
+        communityProbabilityAtSubmission: result.summary.before,
+        submittedAt: dateFormatter.format(submittedAt)
+      },
+      summary: result.summary,
+      participantCount: result.participantCount,
+      remainingConfidencePoints: result.remainingConfidencePoints
+    };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return { ok: false as const, reason: "already_submitted" as const };
     }
     throw error;
   }
-
-  revalidatePath("/");
-  revalidatePath("/events");
-  revalidatePath(`/events/${input.eventId}`);
-  revalidatePath("/me/predictions");
-
-  return {
-    ok: true as const,
-    prediction: {
-      id: predictionId,
-      userId: CURRENT_USER_ID,
-      eventId: input.eventId,
-      choice,
-      confidence,
-      reason,
-      communityProbabilityAtSubmission: summary.before,
-      submittedAt: dateFormatter.format(submittedAt)
-    },
-    summary,
-    participantCount: nextParticipantCount
-  };
 }
